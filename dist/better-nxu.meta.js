@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           Better NXU
 // @namespace      https://thisish.com/
-// @version        2.1.2
+// @version        2.2.0
 // @author         H
 // @description    这是一个提高各种 NXU 网站体验的用户脚本（Userscript）
 // @match          *://webvpn.nxu.edu.cn/*
@@ -10,7 +10,11 @@
 // @match          *://jwgl.nxu.edu.cn/*
 // @match          *://portal.nxu.edu.cn/*
 // @match          *://sysaq.nxu.edu.cn/*
+// @match          *://202.201.128.38/*
+// @match          *://202.201.128.39/*
+// @match          *://202.201.128.232/*
 // @match          *://202.201.128.234/*
+// @match          *://202.201.128.235/*
 // @match          *://tuanwei.nxu.edu.cn/*
 // @match          *://ids.nxu.edu.cn/*
 // @match          *://open.weixin.qq.com/*

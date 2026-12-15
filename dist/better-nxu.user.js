@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Better NXU
 // @namespace    https://thisish.com/
-// @version      2.1.2
+// @version      2.2.0
 // @author       H
 // @description  这是一个提高各种 NXU 网站体验的用户脚本（Userscript）
 // @match        *://webvpn.nxu.edu.cn/*
@@ -10,7 +10,11 @@
 // @match        *://jwgl.nxu.edu.cn/*
 // @match        *://portal.nxu.edu.cn/*
 // @match        *://sysaq.nxu.edu.cn/*
+// @match        *://202.201.128.38/*
+// @match        *://202.201.128.39/*
+// @match        *://202.201.128.232/*
 // @match        *://202.201.128.234/*
+// @match        *://202.201.128.235/*
 // @match        *://tuanwei.nxu.edu.cn/*
 // @match        *://ids.nxu.edu.cn/*
 // @match        *://open.weixin.qq.com/*
@@ -169,7 +173,7 @@ TuanWei:
 			else (document.head || document.documentElement).appendChild(document.createElement("style")).append(c);
 		})(t);
 	};
-	_css(" .better-nxu-auth-fill[data-v-acbd53d7]{z-index:99999;color:#fff;cursor:pointer;background:#3a8bff;border:1px solid #2878d7;border-radius:4px;padding:9px 12px;font-size:14px;position:fixed;bottom:20px;right:16px;box-shadow:0 3px 10px #0000002e}.van-dialog.h-course-export-dialog{top:128px;transform:none}.wrdvpn-navbar__user__menu[data-v-d0855931]{display:none}.wrdvpn-navbar__user:hover .wrdvpn-navbar__user__menu[data-v-d0855931]{display:block}\n/*$vite$:1*/ ");
+	_css(" .better-nxu-auth-fill[data-v-acbd53d7]{z-index:99999;color:#fff;cursor:pointer;background:#3a8bff;border:1px solid #2878d7;border-radius:4px;padding:9px 12px;font-size:14px;position:fixed;bottom:20px;right:16px;box-shadow:0 3px 10px #0000002e}.van-dialog.h-course-export-dialog{top:128px;transform:none}.wrdvpn-navbar__user__menu[data-v-d0855931]{display:none}.wrdvpn-navbar__user:hover .wrdvpn-navbar__user__menu[data-v-d0855931]{display:block}.course-menu[data-v-e5a06dd8]{white-space:nowrap;margin-left:14px;font-size:14px;font-weight:400;display:inline-block;position:relative}.course-trigger[data-v-e5a06dd8]{cursor:pointer;align-items:center;gap:8px;list-style:none;display:inline-flex}.course-trigger[data-v-e5a06dd8]:after{content:\"\";border:1.5px solid;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:translateY(-2px)rotate(45deg)}.course-menu[open] .course-trigger[data-v-e5a06dd8]:after{transform:translateY(2px)rotate(225deg)}.course-options[data-v-e5a06dd8]{z-index:2000;background:#fff;border-radius:8px;padding:5px;position:absolute;top:100%;right:0;box-shadow:0 4px 20px #182e4e2e}.course-menu:not(.wrdvpn-navbar__user) .course-options[data-v-e5a06dd8]{left:0;right:auto}.course-option[data-v-e5a06dd8]{color:#314258;width:164px;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;background:0 0;border:0;border-radius:5px;justify-content:space-between;align-items:center;padding:9px 12px;line-height:20px;display:flex}.course-option[aria-pressed=true][data-v-e5a06dd8],.course-option[data-v-e5a06dd8]:hover:enabled{color:#1563bd;background:#edf5ff}.retry[data-v-e5a06dd8]{color:#1563bd;justify-content:center}.retry[data-v-e5a06dd8]:disabled{color:#637488;cursor:default}.course-status[data-v-39da441b]{color:#526478;font-variant-numeric:tabular-nums;margin-left:12px;font-size:13px;font-weight:400;display:inline-block}.course-status[data-status=failed][data-v-39da441b]{color:#a34e0b}@media (width<=480px){.course-status[data-v-39da441b]{margin:4px 0 0;line-height:1.5;display:block}}\n/*$vite$:1*/ ");
 	function MyConsole(scope) {
 		return function log(message, detail = "", level = "log") {
 			if (level === "debug" && globalThis.__BETTER_NXU_DEBUG__ !== true) return;
@@ -239,10 +243,18 @@ TuanWei:
 	var _unsafeWindow = (() => typeof unsafeWindow != "undefined" ? unsafeWindow : void 0)();
 	var _monkeyWindow = (() => window)();
 	var WEBVPN_BASE = `https://webvpn.nxu.edu.cn`;
+	var JWGL_BACKUP_TOKENS = {
+		"202.201.128.38": "77726476706e69737468656265737421a2a713d27560391e2f5ad1e2cb0d",
+		"202.201.128.39": "77726476706e69737468656265737421a2a713d27560391e2f5ad1e2cb0c",
+		"202.201.128.232": "77726476706e69737468656265737421a2a713d27560391e2f5ad1e2ca0671",
+		"202.201.128.234": "77726476706e69737468656265737421a2a713d27560391e2f5ad1e2ca0677",
+		"202.201.128.235": "77726476706e69737468656265737421a2a713d27560391e2f5ad1e2ca0676"
+	};
+	var JWGL_BACKUP_IPS = Object.freeze(Object.keys(JWGL_BACKUP_TOKENS));
 	var WEBVPN_HOST_TOKENS = Object.freeze({
 		"ids.nxu.edu.cn": "77726476706e69737468656265737421f9f352d229287d1e7b0c9ce29b5b",
 		"jwgl.nxu.edu.cn": "77726476706e69737468656265737421fae04690693e7045300d8db9d6562d",
-		"202.201.128.234": "77726476706e69737468656265737421a2a713d27560391e2f5ad1e2ca0677",
+		...JWGL_BACKUP_TOKENS,
 		"xsfw.nxu.edu.cn": "77726476706e69737468656265737421e8e4478b693e7045300d8db9d6562d",
 		"eip.nxu.edu.cn": "77726476706e69737468656265737421f5fe51d229287d1e7b0c9ce29b5b",
 		"www.cnki.net": "77726476706e69737468656265737421e7e056d2243e635930068cb8",
@@ -309,6 +321,22 @@ TuanWei:
 	function isWebVpnRealHost(context, host) {
 		return Boolean(context?.viaVpn && context.realHost === host);
 	}
+	var DEFAULT_JWGL_BACKUP_IP = "202.201.128.38";
+	var JWGL_BACKUP_PORTS = Object.freeze([
+		"8080",
+		"8081",
+		"8082",
+		"8083"
+	]);
+	function isJwglBackup(host, port) {
+		return host === "202.201.128.234" || JWGL_BACKUP_IPS.includes(host) && JWGL_BACKUP_PORTS.includes(port);
+	}
+	function jwglBackupUrl(ip, port) {
+		return `http://${ip}:${port}`;
+	}
+	function jwglBackupVpnUrl(ip, port) {
+		return buildWebVpnUrl(`${jwglBackupUrl(ip, port)}/index.action`);
+	}
 	var context = null;
 	function initContext() {
 		if (context) return context;
@@ -330,7 +358,7 @@ TuanWei:
 			isWebvpn: Boolean(vpnContext?.viaVpn),
 			webvpnRealHost: vpnContext?.viaVpn ? vpnContext.realHost : null,
 			isWebvpnHost: Host === "webvpn.nxu.edu.cn",
-			isJwglIp: Host === "202.201.128.234"
+			isJwglIp: isJwglBackup(Host, window.location.port)
 		};
 		return context;
 	}
@@ -3056,6 +3084,11 @@ self.onmessage = async (e) => {
 		if (!location) return null;
 		return platforms.find(({ hosts, paths }) => hosts.includes(location.host) && paths.some((path) => location.path === path || location.path.startsWith(`${path}/`) || location.path.startsWith(`${path}.`))) || null;
 	}
+	function isJwglSite(ctx) {
+		if (!ctx.isWebvpn) return ctx.host === "jwgl.nxu.edu.cn" || ctx.isJwglIp === true;
+		const vpn = ctx.vpnContext;
+		return Boolean(vpn?.viaVpn && (vpn.realHost === "jwgl.nxu.edu.cn" || isJwglBackup(vpn.realHost, vpn.port)));
+	}
 	function isTuanweiDownloadRoute(ctx) {
 		try {
 			const url = new URL(ctx?.url);
@@ -3086,7 +3119,7 @@ self.onmessage = async (e) => {
 		return ctx?.host === "webvpn.nxu.edu.cn" && ctx.path === "/wengine-vpn/failed" && !isWebVpnToolsRoute(ctx, bodyHtml);
 	}
 	var console$35 = MyConsole("[统一认证]");
-	var pageWindow$4 = _unsafeWindow ?? window;
+	var pageWindow$5 = _unsafeWindow ?? window;
 	var authLoginSubmitting = false;
 	async function idsLogin() {
 		if (!getGMValue("WebVPN.autoLogin")) {
@@ -3131,10 +3164,10 @@ self.onmessage = async (e) => {
 				return;
 			}
 			const submitButton = document.querySelector("a#login_submit, #pwdFromId a.login-btn, button[type=submit], input[type=submit]");
-			if (typeof pageWindow$4.startLogin === "function" && submitButton) await Promise.resolve(pageWindow$4.startLogin(submitButton));
+			if (typeof pageWindow$5.startLogin === "function" && submitButton) await Promise.resolve(pageWindow$5.startLogin(submitButton));
 			else if (submitButton) submitButton.click();
-			else if (typeof pageWindow$4.checkForm === "function") {
-				if (await Promise.resolve(pageWindow$4.checkForm()) === false) {
+			else if (typeof pageWindow$5.checkForm === "function") {
+				if (await Promise.resolve(pageWindow$5.checkForm()) === false) {
 					authLoginSubmitting = false;
 					console$35("页面 checkForm 校验未通过，停止自动提交", "", "warn");
 					toast("warning", "登录表单校验未通过，请按页面提示检查后手动登录", 5);
@@ -3248,7 +3281,7 @@ self.onmessage = async (e) => {
 		}
 	}
 	var console$31 = MyConsole("[ids.re-auth]");
-	var pageWindow$3 = _unsafeWindow ?? window;
+	var pageWindow$4 = _unsafeWindow ?? window;
 	async function register$18() {
 		console$31("进入二次确认页");
 		if (!isTrustedIdsContext(getContext())) {
@@ -3260,9 +3293,9 @@ self.onmessage = async (e) => {
 			console$31("WebVPN.autoReLogin 未开启，跳过自动二次认证", "", "info");
 			return;
 		}
-		if (typeof pageWindow$3.reAuthByCombined === "function") try {
+		if (typeof pageWindow$4.reAuthByCombined === "function") try {
 			toast("info", "正在打开微信二次验证，请按页面提示完成授权");
-			await pageWindow$3.reAuthByCombined("weixin");
+			await pageWindow$4.reAuthByCombined("weixin");
 			console$31("已触发微信二次认证，等待页面响应", "", "info");
 			return;
 		} catch (error) {
@@ -8842,13 +8875,13 @@ self.onmessage = async (e) => {
 			}
 		};
 	}
-	var _hoisted_1$8 = {
+	var _hoisted_1$9 = {
 		class: "settings-function-area",
 		"aria-label": "设置功能区"
 	};
-	var _hoisted_2$7 = { class: "settings-function-copy" };
-	var _hoisted_3$7 = { class: "settings-function-description" };
-	var _hoisted_4$5 = { class: "settings-function-actions" };
+	var _hoisted_2$8 = { class: "settings-function-copy" };
+	var _hoisted_3$8 = { class: "settings-function-description" };
+	var _hoisted_4$6 = { class: "settings-function-actions" };
 	var _hoisted_5$5 = { class: "settings-groups" };
 	var _hoisted_6$1 = { class: "group" };
 	var _hoisted_7$1 = { class: "group-content" };
@@ -8859,7 +8892,7 @@ self.onmessage = async (e) => {
 	var _hoisted_12$1 = { class: "group" };
 	var _hoisted_13$1 = { class: "group-content" };
 	var _hoisted_14$1 = { class: "group" };
-	var _sfc_main$8 = {
+	var _sfc_main$9 = {
 		__name: "SettingsPanel",
 		props: {
 			scriptVersion: {
@@ -9030,7 +9063,7 @@ self.onmessage = async (e) => {
 			(0, vue.onMounted)(() => removeToastHandle(props.deployToast));
 			return (_ctx, _cache) => {
 				const _component_van_form = (0, vue.resolveComponent)("van-form");
-				return (0, vue.openBlock)(), (0, vue.createElementBlock)(vue.Fragment, null, [(0, vue.createElementVNode)("section", _hoisted_1$8, [(0, vue.createElementVNode)("div", _hoisted_2$7, [_cache[19] || (_cache[19] = (0, vue.createElementVNode)("span", { class: "settings-function-title" }, "Better NXU 设置", -1)), (0, vue.createElementVNode)("span", _hoisted_3$7, "修改会自动保存 · Better NXU V " + (0, vue.toDisplayString)(__props.scriptVersion), 1)]), (0, vue.createElementVNode)("div", _hoisted_4$5, [
+				return (0, vue.openBlock)(), (0, vue.createElementBlock)(vue.Fragment, null, [(0, vue.createElementVNode)("section", _hoisted_1$9, [(0, vue.createElementVNode)("div", _hoisted_2$8, [_cache[19] || (_cache[19] = (0, vue.createElementVNode)("span", { class: "settings-function-title" }, "Better NXU 设置", -1)), (0, vue.createElementVNode)("span", _hoisted_3$8, "修改会自动保存 · Better NXU V " + (0, vue.toDisplayString)(__props.scriptVersion), 1)]), (0, vue.createElementVNode)("div", _hoisted_4$6, [
 					(0, vue.createVNode)((0, vue.unref)(Button), {
 						size: "small",
 						plain: "",
@@ -9441,7 +9474,7 @@ self.onmessage = async (e) => {
 			}
 		});
 		mountVueApp({
-			root: _sfc_main$8,
+			root: _sfc_main$9,
 			id: "settings",
 			rootProps: {
 				scriptVersion: ctx.version,
@@ -9591,10 +9624,10 @@ self.onmessage = async (e) => {
 			"'": apos
 		})[ch]);
 	}
-	var _hoisted_1$7 = { class: "group" };
-	var _hoisted_2$6 = { class: "group" };
-	var _hoisted_3$6 = { class: "group" };
-	var _hoisted_4$4 = { class: "group-content" };
+	var _hoisted_1$8 = { class: "group" };
+	var _hoisted_2$7 = { class: "group" };
+	var _hoisted_3$7 = { class: "group" };
+	var _hoisted_4$5 = { class: "group-content" };
 	var _hoisted_5$4 = {
 		style: { "margin-right": "10px" },
 		class: "logo",
@@ -9603,7 +9636,7 @@ self.onmessage = async (e) => {
 		height: "24",
 		"data-v-35dc6318": ""
 	};
-	var _sfc_main$7 = {
+	var _sfc_main$8 = {
 		__name: "AboutPanel",
 		props: {
 			aboutMd: {
@@ -9629,15 +9662,15 @@ self.onmessage = async (e) => {
 			});
 			return (_ctx, _cache) => {
 				return (0, vue.openBlock)(), (0, vue.createElementBlock)(vue.Fragment, null, [
-					(0, vue.createElementVNode)("div", _hoisted_1$7, [(0, vue.createVNode)((0, vue.unref)(NavBar), { title: "关于我们" }), _cache[2] || (_cache[2] = (0, vue.createElementVNode)("div", {
+					(0, vue.createElementVNode)("div", _hoisted_1$8, [(0, vue.createVNode)((0, vue.unref)(NavBar), { title: "关于我们" }), _cache[2] || (_cache[2] = (0, vue.createElementVNode)("div", {
 						id: "aboutmd",
 						class: "group-content markdown-body"
 					}, null, -1))]),
-					(0, vue.createElementVNode)("div", _hoisted_2$6, [(0, vue.createVNode)((0, vue.unref)(NavBar), { title: "更新日志" }), _cache[3] || (_cache[3] = (0, vue.createElementVNode)("div", {
+					(0, vue.createElementVNode)("div", _hoisted_2$7, [(0, vue.createVNode)((0, vue.unref)(NavBar), { title: "更新日志" }), _cache[3] || (_cache[3] = (0, vue.createElementVNode)("div", {
 						id: "updatemd",
 						class: "group-content markdown-body"
 					}, null, -1))]),
-					(0, vue.createElementVNode)("div", _hoisted_3$6, [(0, vue.createVNode)((0, vue.unref)(NavBar), { title: "致谢名单" }), (0, vue.createElementVNode)("div", _hoisted_4$4, [
+					(0, vue.createElementVNode)("div", _hoisted_3$7, [(0, vue.createVNode)((0, vue.unref)(NavBar), { title: "致谢名单" }), (0, vue.createElementVNode)("div", _hoisted_4$5, [
 						_cache[16] || (_cache[16] = (0, vue.createElementVNode)("h2", null, "特别鸣谢", -1)),
 						(0, vue.createVNode)((0, vue.unref)(CellGroup), { inset: "" }, {
 							default: (0, vue.withCtx)(() => [
@@ -9877,7 +9910,7 @@ self.onmessage = async (e) => {
 			}
 		});
 		mountVueApp({
-			root: _sfc_main$7,
+			root: _sfc_main$8,
 			id: "about",
 			rootProps: {
 				aboutMd,
@@ -11783,7 +11816,7 @@ self.onmessage = async (e) => {
 			content: JSON.stringify(envelope)
 		};
 	}
-	var _hoisted_1$6 = {
+	var _hoisted_1$7 = {
 		class: "h-course-toolbar",
 		style: {
 			"width": "100%",
@@ -11793,7 +11826,7 @@ self.onmessage = async (e) => {
 			"gap": "1em"
 		}
 	};
-	var _sfc_main$6 = {
+	var _sfc_main$7 = {
 		__name: "CourseToolbar",
 		props: {
 			onExportImage: {
@@ -11815,7 +11848,7 @@ self.onmessage = async (e) => {
 			const exportJson = () => props.onExportJson();
 			const exportExcel = () => props.onExportExcel();
 			return (_ctx, _cache) => {
-				return (0, vue.openBlock)(), (0, vue.createElementBlock)("div", _hoisted_1$6, [
+				return (0, vue.openBlock)(), (0, vue.createElementBlock)("div", _hoisted_1$7, [
 					_cache[3] || (_cache[3] = (0, vue.createElementVNode)("span", null, "H - 将课表导出为", -1)),
 					(0, vue.createVNode)((0, vue.unref)(Button), {
 						plain: "",
@@ -11849,7 +11882,7 @@ self.onmessage = async (e) => {
 		}
 	};
 	var console$17 = MyConsole("[教务课表]");
-	var pageWindow$2 = _unsafeWindow ?? window;
+	var pageWindow$3 = _unsafeWindow ?? window;
 	function getJwglExportFilename(schedule, extension) {
 		return `${(schedule?.owner?.name || "未命名用户").replace(/[\\/:*?"<>|]/g, "_")} - 教务系统课表.${extension}`;
 	}
@@ -11945,7 +11978,7 @@ self.onmessage = async (e) => {
 			duration: 0
 		});
 		try {
-			const snapdom = pageWindow$2.snapdom;
+			const snapdom = pageWindow$3.snapdom;
 			const schedule = JSON.parse(readJwglTableToJson());
 			await downloadSnapdomImage({
 				snapdom,
@@ -11957,7 +11990,7 @@ self.onmessage = async (e) => {
 					quality: 1
 				},
 				fixWebVpn,
-				pageWindow: pageWindow$2
+				pageWindow: pageWindow$3
 			});
 			console$17("[图片导出] 导出完成", "", "info");
 			showNotify({
@@ -12019,7 +12052,7 @@ self.onmessage = async (e) => {
 			message: "正在生成课表 Excel"
 		});
 		try {
-			const XLSX = pageWindow$2.XLSX;
+			const XLSX = pageWindow$3.XLSX;
 			const schedule = JSON.parse(readJwglTableToJson());
 			const tables = buildJwglExcelTables(schedule);
 			const workbook = XLSX.utils.book_new();
@@ -12101,7 +12134,7 @@ self.onmessage = async (e) => {
 			document.querySelector("table").insertAdjacentElement("beforebegin", container);
 		}
 		mountVueApp({
-			root: _sfc_main$6,
+			root: _sfc_main$7,
 			id: "h-export",
 			rootProps: {
 				onExportImage: () => hExportImage({ fixWebVpn: isWebvpn }),
@@ -12111,9 +12144,9 @@ self.onmessage = async (e) => {
 		});
 	}
 	var console$16 = MyConsole("[教务课表美化]");
-	var pageWindow$1 = _unsafeWindow ?? window;
+	var pageWindow$2 = _unsafeWindow ?? window;
 	function notifyCourseBeautifyChanged() {
-		pageWindow$1.parent.postMessage({ type: "COURSE_BEAUTIFY_CHANGED" }, "*");
+		pageWindow$2.parent.postMessage({ type: "COURSE_BEAUTIFY_CHANGED" }, "*");
 	}
 	function createJwglClassNode(content_array, mode = -1) {
 		const main = document.createElement("div");
@@ -12147,7 +12180,7 @@ self.onmessage = async (e) => {
 	}
 	function stripNoneprintStyle() {
 		const target = ".noneprint{\n	display:none\n}    \n\n";
-		pageWindow$1.document.querySelectorAll("style").forEach((styleEl) => {
+		pageWindow$2.document.querySelectorAll("style").forEach((styleEl) => {
 			const text = styleEl.textContent || "";
 			if (text.indexOf(target) === -1) return;
 			styleEl.textContent = text.split(target).join("");
@@ -12238,7 +12271,7 @@ self.onmessage = async (e) => {
 		const version = Number(value);
 		return Number.isSafeInteger(version) && version >= 0 ? version : 0;
 	}
-	var _hoisted_1$5 = { style: {
+	var _hoisted_1$6 = { style: {
 		"font-size": "16px",
 		"color": "var(--van-dialog-has-title-message-text-color)",
 		"margin": "0.5em 0",
@@ -12247,12 +12280,12 @@ self.onmessage = async (e) => {
 		"flex-direction": "column",
 		"justify-content": "center"
 	} };
-	var _hoisted_2$5 = { style: {
+	var _hoisted_2$6 = { style: {
 		"text-align": "center",
 		"line-height": "23px"
 	} };
-	var _hoisted_3$5 = { style: { "font-weight": "bold" } };
-	var _sfc_main$5 = {
+	var _hoisted_3$6 = { style: { "font-weight": "bold" } };
+	var _sfc_main$6 = {
 		__name: "VersionDialog",
 		props: {
 			firstSet: {
@@ -12362,8 +12395,8 @@ self.onmessage = async (e) => {
 					onConfirm: goConfig,
 					onClose: closeFunc
 				}, {
-					default: (0, vue.withCtx)(() => [(0, vue.createElementVNode)("div", _hoisted_1$5, [(0, vue.createElementVNode)("p", _hoisted_2$5, [
-						(0, vue.createElementVNode)("span", _hoisted_3$5, "V " + (0, vue.toDisplayString)(__props.scriptVersion), 1),
+					default: (0, vue.withCtx)(() => [(0, vue.createElementVNode)("div", _hoisted_1$6, [(0, vue.createElementVNode)("p", _hoisted_2$6, [
+						(0, vue.createElementVNode)("span", _hoisted_3$6, "V " + (0, vue.toDisplayString)(__props.scriptVersion), 1),
 						_cache[3] || (_cache[3] = (0, vue.createElementVNode)("br", null, null, -1)),
 						_cache[4] || (_cache[4] = (0, vue.createTextVNode)(" 我们更新了一些配置信息", -1)),
 						_cache[5] || (_cache[5] = (0, vue.createElementVNode)("br", null, null, -1)),
@@ -12382,12 +12415,12 @@ self.onmessage = async (e) => {
 			};
 		}
 	};
-	var _hoisted_1$4 = {
+	var _hoisted_1$5 = {
 		id: "betternxu-settings",
 		class: "wrdvpn-navbar__user"
 	};
-	var _hoisted_2$4 = { class: "wrdvpn-navbar__user__menu" };
-	var _hoisted_3$4 = { class: "wrdvpn-navbar__user__menuitem" };
+	var _hoisted_2$5 = { class: "wrdvpn-navbar__user__menu" };
+	var _hoisted_3$5 = { class: "wrdvpn-navbar__user__menuitem" };
 	var BetterMenu_default = _plugin_vue_export_helper_default({
 		__name: "BetterMenu",
 		props: { scriptVersion: {
@@ -12396,7 +12429,7 @@ self.onmessage = async (e) => {
 		} },
 		setup(__props) {
 			return (_ctx, _cache) => {
-				return (0, vue.openBlock)(), (0, vue.createElementBlock)("div", _hoisted_1$4, [
+				return (0, vue.openBlock)(), (0, vue.createElementBlock)("div", _hoisted_1$5, [
 					_cache[2] || (_cache[2] = (0, vue.createElementVNode)("svg", {
 						viewBox: "0 0 1024 1024",
 						version: "1.1",
@@ -12409,7 +12442,7 @@ self.onmessage = async (e) => {
 						fill: "#FFFFFF"
 					})], -1)),
 					_cache[3] || (_cache[3] = (0, vue.createTextVNode)(" Better NXU ", -1)),
-					(0, vue.createElementVNode)("ul", _hoisted_2$4, [(0, vue.createElementVNode)("li", _hoisted_3$4, [(0, vue.createElementVNode)("a", {
+					(0, vue.createElementVNode)("ul", _hoisted_2$5, [(0, vue.createElementVNode)("li", _hoisted_3$5, [(0, vue.createElementVNode)("a", {
 						href: "javascript:void(0)",
 						onClick: _cache[0] || (_cache[0] = (...args) => (0, vue.unref)(betterNXUVersionClick) && (0, vue.unref)(betterNXUVersionClick)(...args))
 					}, "V " + (0, vue.toDisplayString)(__props.scriptVersion), 1)]), _cache[1] || (_cache[1] = (0, vue.createStaticVNode)("<li class=\"wrdvpn-navbar__user__menuitem\" data-v-d0855931><a href=\"https://sslvpn.nxu.edu.cn/h/settings\" target=\"_blank\" rel=\"noopener noreferrer\" data-v-d0855931>设置</a></li><li class=\"wrdvpn-navbar__user__menuitem\" data-v-d0855931><a href=\"https://sslvpn.nxu.edu.cn/h/about\" target=\"_blank\" rel=\"noopener noreferrer\" data-v-d0855931>关于我们</a></li><li class=\"wrdvpn-navbar__user__menuitem\" data-v-d0855931><a href=\"https://github.com/this-is-h/Better-NXU\" target=\"_blank\" rel=\"noopener noreferrer\" data-v-d0855931>Github</a></li>", 3))])
@@ -12417,54 +12450,267 @@ self.onmessage = async (e) => {
 			};
 		}
 	}, [["__scopeId", "data-v-d0855931"]]);
-	var _hoisted_1$3 = ["href"];
-	var _hoisted_2$3 = ["innerHTML"];
+	var _hoisted_1$4 = ["title"];
+	var _hoisted_2$4 = ["aria-pressed", "onClick"];
+	var _hoisted_3$4 = {
+		key: 0,
+		"aria-hidden": "true"
+	};
+	var _hoisted_4$4 = ["disabled"];
+	var CourseGrabMenu_default = _plugin_vue_export_helper_default({
+		__name: "CourseGrabMenu",
+		props: {
+			selectedIp: {
+				type: String,
+				required: true
+			},
+			checking: Boolean
+		},
+		emits: ["select", "detect"],
+		setup(__props) {
+			const menu = (0, vue.useTemplateRef)("menu");
+			const trigger = (0, vue.useTemplateRef)("trigger");
+			function closeMenu() {
+				menu.value.open = false;
+				trigger.value.focus();
+			}
+			function closeOutside(event) {
+				if (menu.value.open && !menu.value.contains(event.target)) menu.value.open = false;
+			}
+			(0, vue.onMounted)(() => {
+				document.addEventListener("pointerdown", closeOutside);
+				document.addEventListener("focusin", closeOutside);
+			});
+			(0, vue.onBeforeUnmount)(() => {
+				document.removeEventListener("pointerdown", closeOutside);
+				document.removeEventListener("focusin", closeOutside);
+			});
+			return (_ctx, _cache) => {
+				return (0, vue.openBlock)(), (0, vue.createElementBlock)("details", {
+					ref_key: "menu",
+					ref: menu,
+					class: "course-menu",
+					onKeydown: (0, vue.withKeys)(closeMenu, ["esc"])
+				}, [(0, vue.createElementVNode)("summary", {
+					ref_key: "trigger",
+					ref: trigger,
+					class: "course-trigger",
+					title: `当前使用 ${__props.selectedIp}`
+				}, "抢课 IP", 8, _hoisted_1$4), (0, vue.createElementVNode)("div", {
+					class: "course-options",
+					onClick: closeMenu
+				}, [((0, vue.openBlock)(true), (0, vue.createElementBlock)(vue.Fragment, null, (0, vue.renderList)((0, vue.unref)(JWGL_BACKUP_IPS), (ip) => {
+					return (0, vue.openBlock)(), (0, vue.createElementBlock)("button", {
+						key: ip,
+						type: "button",
+						class: "course-option",
+						"aria-pressed": __props.selectedIp === ip,
+						onClick: ($event) => _ctx.$emit("select", ip)
+					}, [(0, vue.createTextVNode)((0, vue.toDisplayString)(ip) + " ", 1), __props.selectedIp === ip ? ((0, vue.openBlock)(), (0, vue.createElementBlock)("span", _hoisted_3$4, "✓")) : (0, vue.createCommentVNode)("", true)], 8, _hoisted_2$4);
+				}), 128)), (0, vue.createElementVNode)("button", {
+					type: "button",
+					class: "course-option retry",
+					disabled: __props.checking,
+					onClick: _cache[0] || (_cache[0] = ($event) => _ctx.$emit("detect"))
+				}, (0, vue.toDisplayString)(__props.checking ? "正在检测…" : "重新检测"), 9, _hoisted_4$4)])], 544);
+			};
+		}
+	}, [["__scopeId", "data-v-e5a06dd8"]]);
+	async function fetchWithTimeout(fetchImpl, input, init = {}, options = {}) {
+		if (typeof fetchImpl !== "function") throw new TypeError("fetch 实现不可用");
+		const requestedTimeout = Number(options.timeoutMs);
+		const timeoutMs = Number.isFinite(requestedTimeout) && requestedTimeout > 0 ? requestedTimeout : 15e3;
+		const externalSignal = options.signal ?? init.signal;
+		const controller = new AbortController();
+		let timedOut = false;
+		const abortFromCaller = () => controller.abort(externalSignal?.reason);
+		if (externalSignal?.aborted) {
+			const abortError = new Error("请求已取消");
+			abortError.name = "AbortError";
+			throw abortError;
+		}
+		externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
+		const timer = setTimeout(() => {
+			timedOut = true;
+			controller.abort();
+		}, timeoutMs);
+		let rejectOnAbort;
+		const interrupted = new Promise((_resolve, reject) => {
+			rejectOnAbort = () => reject(controller.signal.reason);
+			controller.signal.addEventListener("abort", rejectOnAbort, { once: true });
+		});
+		const execute = async () => {
+			const response = await fetchImpl(input, {
+				...init,
+				signal: controller.signal
+			});
+			controller.signal.throwIfAborted();
+			return typeof options.consumeResponse === "function" ? options.consumeResponse(response) : response;
+		};
+		try {
+			const result = await Promise.race([execute(), interrupted]);
+			controller.signal.throwIfAborted();
+			return result;
+		} catch (error) {
+			if (timedOut) {
+				const timeoutError = new Error(`请求在 ${timeoutMs}ms 内未完成`, { cause: error });
+				timeoutError.name = "TimeoutError";
+				throw timeoutError;
+			}
+			if (externalSignal?.aborted && error?.name !== "AbortError") {
+				const abortError = new Error("请求已取消", { cause: error });
+				abortError.name = "AbortError";
+				throw abortError;
+			}
+			throw error;
+		} finally {
+			clearTimeout(timer);
+			controller.signal.removeEventListener("abort", rejectOnAbort);
+			externalSignal?.removeEventListener("abort", abortFromCaller);
+		}
+	}
+	var pageWindow$1 = _unsafeWindow ?? window;
+	var courseIpToast = { id: "better-nxu-course-ip" };
+	async function checkIp(ip, signal) {
+		const url = jwglBackupVpnUrl(ip, "8080");
+		const response = await fetchWithTimeout(pageWindow$1.fetch.bind(pageWindow$1), url, {
+			mode: "same-origin",
+			cache: "no-store",
+			redirect: "follow"
+		}, {
+			signal,
+			timeoutMs: 3e3
+		});
+		response.body?.cancel().catch(() => {});
+		const target = parseWebVpnContext(response.url);
+		if (!response.ok || !isWebVpnRealHost(target, ip) || target.port !== "8080") throw new Error("教务备用入口不可用");
+		return ip;
+	}
+	function useCourseGrab() {
+		const selectedIp = (0, vue.shallowRef)(DEFAULT_JWGL_BACKUP_IP);
+		const status = (0, vue.shallowRef)("checking");
+		const cards = (0, vue.computed)(() => [...JWGL_BACKUP_PORTS.map((port) => ({
+			href: jwglBackupUrl(selectedIp.value, port),
+			content: "仅校园网可用"
+		})), ...JWGL_BACKUP_PORTS.map((port) => ({
+			href: jwglBackupVpnUrl(selectedIp.value, port),
+			content: "校外可用"
+		}))]);
+		let activeCheck;
+		(0, vue.onScopeDispose)(() => {
+			activeCheck?.abort();
+			removeToastHandle(courseIpToast.id);
+		});
+		async function detect({ notify = false } = {}) {
+			if (activeCheck) return;
+			const controller = new AbortController();
+			activeCheck = controller;
+			status.value = "checking";
+			const progress = notify ? toast("loading", "正在检测抢课 IP…", 0, courseIpToast) : null;
+			try {
+				const ip = await Promise.any(JWGL_BACKUP_IPS.map((host) => checkIp(host, controller.signal)));
+				if (controller.signal.aborted) return;
+				selectedIp.value = ip;
+				status.value = "available";
+			} catch {
+				if (controller.signal.aborted) return;
+				status.value = "failed";
+			} finally {
+				controller.abort();
+				activeCheck = null;
+			}
+			if (progress) {
+				const available = status.value === "available";
+				updateToastHandle(progress, {
+					type: available ? "success" : "warning",
+					title: available ? `已自动选择抢课 IP ${selectedIp.value}` : `抢课 IP 检测失败，继续使用 ${selectedIp.value}`,
+					duration: available ? 3e3 : 5e3
+				});
+			}
+		}
+		function selectIp(ip) {
+			if (!JWGL_BACKUP_IPS.includes(ip)) return;
+			activeCheck?.abort();
+			selectedIp.value = ip;
+			status.value = "manual";
+			toast("success", `已选择抢课 IP ${ip}`, 3, courseIpToast);
+		}
+		return {
+			selectedIp,
+			status,
+			cards,
+			detect,
+			selectIp
+		};
+	}
+	var _hoisted_1$3 = ["data-status"];
+	var _hoisted_2$3 = ["href"];
 	var _hoisted_3$3 = { class: "block-group__item__content" };
 	var _hoisted_4$3 = ["title"];
 	var _hoisted_5$3 = ["title"];
-	var _sfc_main$3 = {
+	var CourseGrabCard_default = _plugin_vue_export_helper_default({
 		__name: "CourseGrabCard",
-		setup(__props) {
-			const cards = [];
-			for (let i = 0; i <= 3; i++) cards.push({
-				href: `http://202.201.128.234:${8080 + i}`,
-				icon: "<div class=\"block-group__item__logo\" style=\"background-color: rgb(80, 135, 229);\">抢</div>",
-				title: `备用${i + 1}`,
-				content: "仅校园网可用"
-			});
-			for (let i = 0; i <= 3; i++) {
-				const vpnLink = buildWebVpnUrl(`http://202.201.128.234:${8080 + i}/index.action`);
-				if (!vpnLink) continue;
-				cards.push({
-					href: vpnLink,
-					icon: "<div class=\"block-group__item__logo\" style=\"background-color: rgb(80, 135, 229);\">抢</div>",
-					title: `备用${i + 5}`,
-					content: "校外可用"
-				});
+		props: {
+			heading: {
+				type: Object,
+				required: true
+			},
+			menuTarget: {
+				type: Object,
+				default: null
 			}
+		},
+		setup(__props) {
+			const { selectedIp, status, cards, detect, selectIp } = useCourseGrab();
+			const statusLabels = {
+				checking: "正在检测连通性，暂用",
+				available: "已自动选择",
+				manual: "已手动选择",
+				failed: "检测失败，继续使用"
+			};
+			(0, vue.onMounted)(detect);
 			return (_ctx, _cache) => {
-				return (0, vue.openBlock)(), (0, vue.createElementBlock)(vue.Fragment, null, (0, vue.renderList)(cards, (card, index) => {
-					return (0, vue.createElementVNode)("div", {
-						key: index,
-						class: "block-group__item__wrap"
-					}, [(0, vue.createElementVNode)("a", {
-						target: "_blank",
-						href: card.href,
-						class: "block-group__item is-active"
-					}, [(0, vue.createElementVNode)("div", {
-						class: "block-group__item__logo__wrap",
-						innerHTML: card.icon
-					}, null, 8, _hoisted_2$3), (0, vue.createElementVNode)("div", _hoisted_3$3, [(0, vue.createElementVNode)("h2", {
-						title: card.title,
-						class: "block-group__item__name"
-					}, (0, vue.toDisplayString)(card.title), 9, _hoisted_4$3), (0, vue.createElementVNode)("div", {
-						title: card.content,
-						class: "block-group__item__desc"
-					}, (0, vue.toDisplayString)(card.content), 9, _hoisted_5$3)])], 8, _hoisted_1$3)]);
-				}), 64);
+				return (0, vue.openBlock)(), (0, vue.createElementBlock)(vue.Fragment, null, [
+					((0, vue.openBlock)(), (0, vue.createBlock)(vue.Teleport, { to: __props.menuTarget || __props.heading }, [(0, vue.createVNode)(CourseGrabMenu_default, {
+						"selected-ip": (0, vue.unref)(selectedIp),
+						checking: (0, vue.unref)(status) === "checking",
+						class: (0, vue.normalizeClass)({ "wrdvpn-navbar__user": __props.menuTarget }),
+						onSelect: (0, vue.unref)(selectIp),
+						onDetect: _cache[0] || (_cache[0] = ($event) => (0, vue.unref)(detect)({ notify: true }))
+					}, null, 8, [
+						"selected-ip",
+						"checking",
+						"class",
+						"onSelect"
+					])], 8, ["to"])),
+					((0, vue.openBlock)(), (0, vue.createBlock)(vue.Teleport, { to: __props.heading }, [(0, vue.createElementVNode)("span", {
+						role: "status",
+						class: "course-status",
+						"data-status": (0, vue.unref)(status)
+					}, (0, vue.toDisplayString)(statusLabels[(0, vue.unref)(status)]) + " " + (0, vue.toDisplayString)((0, vue.unref)(selectedIp)), 9, _hoisted_1$3)], 8, ["to"])),
+					((0, vue.openBlock)(true), (0, vue.createElementBlock)(vue.Fragment, null, (0, vue.renderList)((0, vue.unref)(cards), (card, index) => {
+						return (0, vue.openBlock)(), (0, vue.createElementBlock)("div", {
+							key: index,
+							class: "block-group__item__wrap"
+						}, [(0, vue.createElementVNode)("a", {
+							target: "_blank",
+							href: card.href,
+							class: "block-group__item is-active"
+						}, [_cache[1] || (_cache[1] = (0, vue.createElementVNode)("div", { class: "block-group__item__logo__wrap" }, [(0, vue.createElementVNode)("div", {
+							class: "block-group__item__logo",
+							style: { "background-color": "rgb(80, 135, 229)" }
+						}, "抢")], -1)), (0, vue.createElementVNode)("div", _hoisted_3$3, [(0, vue.createElementVNode)("h2", {
+							title: `备用${index + 1}`,
+							class: "block-group__item__name"
+						}, "备用" + (0, vue.toDisplayString)(index + 1), 9, _hoisted_4$3), (0, vue.createElementVNode)("div", {
+							title: card.content,
+							class: "block-group__item__desc"
+						}, (0, vue.toDisplayString)(card.content), 9, _hoisted_5$3)])], 8, _hoisted_2$3)]);
+					}), 128))
+				], 64);
 			};
 		}
-	};
+	}, [["__scopeId", "data-v-39da441b"]]);
 	var _hoisted_1$2 = ["href"];
 	var _hoisted_2$2 = ["innerHTML"];
 	var _hoisted_3$2 = { class: "block-group__item__content" };
@@ -12603,7 +12849,8 @@ self.onmessage = async (e) => {
 		group.appendChild(content);
 		return {
 			group,
-			content
+			content,
+			heading: h1
 		};
 	}
 	function mountCardGroup(contentEl, hostId, sfc, rootProps) {
@@ -12660,7 +12907,7 @@ self.onmessage = async (e) => {
 			ConfigVersion: 9
 		});
 		mountVueApp({
-			root: _sfc_main$5,
+			root: _sfc_main$6,
 			id: "update",
 			rootProps: {
 				firstSet,
@@ -12686,9 +12933,12 @@ self.onmessage = async (e) => {
 		const mainDiv = document.querySelector(".portal-content__block .el-scrollbar__view");
 		if (mainDiv) {
 			if (getGMValue("WebVPN.courseGrab")) {
-				const { group, content } = titleCard("抢课备用网址", "classes");
+				const { group, content, heading } = titleCard("抢课备用网址", "classes");
 				mainDiv.prepend(group);
-				mountCardGroup(content, "better-nxu-coursegrab-host", _sfc_main$3);
+				mountCardGroup(content, "better-nxu-coursegrab-host", CourseGrabCard_default, {
+					heading,
+					menuTarget: rtEl
+				});
 			}
 			if (getGMValue("WebVPN.customTool")) {
 				const { group, content } = titleCard("H - 小工具", "h-tools");
@@ -13487,59 +13737,6 @@ self.onmessage = async (e) => {
 			retry,
 			cancel
 		};
-	}
-	async function fetchWithTimeout(fetchImpl, input, init = {}, options = {}) {
-		if (typeof fetchImpl !== "function") throw new TypeError("fetch 实现不可用");
-		const requestedTimeout = Number(options.timeoutMs);
-		const timeoutMs = Number.isFinite(requestedTimeout) && requestedTimeout > 0 ? requestedTimeout : 15e3;
-		const externalSignal = options.signal ?? init.signal;
-		const controller = new AbortController();
-		let timedOut = false;
-		const abortFromCaller = () => controller.abort(externalSignal?.reason);
-		if (externalSignal?.aborted) {
-			const abortError = new Error("请求已取消");
-			abortError.name = "AbortError";
-			throw abortError;
-		}
-		externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
-		const timer = setTimeout(() => {
-			timedOut = true;
-			controller.abort();
-		}, timeoutMs);
-		let rejectOnAbort;
-		const interrupted = new Promise((_resolve, reject) => {
-			rejectOnAbort = () => reject(controller.signal.reason);
-			controller.signal.addEventListener("abort", rejectOnAbort, { once: true });
-		});
-		const execute = async () => {
-			const response = await fetchImpl(input, {
-				...init,
-				signal: controller.signal
-			});
-			controller.signal.throwIfAborted();
-			return typeof options.consumeResponse === "function" ? options.consumeResponse(response) : response;
-		};
-		try {
-			const result = await Promise.race([execute(), interrupted]);
-			controller.signal.throwIfAborted();
-			return result;
-		} catch (error) {
-			if (timedOut) {
-				const timeoutError = new Error(`请求在 ${timeoutMs}ms 内未完成`, { cause: error });
-				timeoutError.name = "TimeoutError";
-				throw timeoutError;
-			}
-			if (externalSignal?.aborted && error?.name !== "AbortError") {
-				const abortError = new Error("请求已取消", { cause: error });
-				abortError.name = "AbortError";
-				throw abortError;
-			}
-			throw error;
-		} finally {
-			clearTimeout(timer);
-			controller.signal.removeEventListener("abort", rejectOnAbort);
-			externalSignal?.removeEventListener("abort", abortFromCaller);
-		}
 	}
 	var pageWindow = _unsafeWindow ?? window;
 	function extractIcsId(payload) {
@@ -15291,14 +15488,74 @@ self.onmessage = async (e) => {
 		else showWarmupProgress(deployToast, Math.max(portalClosesAt, studentClosesAt));
 		console$10("小工具页部署完毕");
 	}
+	var LOGIN_TIMEOUT_MS = 15e3;
+	function controlText(element) {
+		return element.textContent.replace(/\s+/g, "");
+	}
+	function findControl(selector, label) {
+		for (const element of document.querySelectorAll(selector)) if (controlText(element).includes(label) && !element.closest("[hidden], [disabled], [aria-disabled=\"true\"]")) return element;
+	}
+	async function waitForLoginControl(selector, label) {
+		const pathname = window.location.pathname;
+		const initial = findControl(selector, label);
+		if (initial) return {
+			control: initial,
+			pathname
+		};
+		return new Promise((resolve) => {
+			const listeners = new AbortController();
+			const observer = new MutationObserver(() => check());
+			const timer = setTimeout(() => check(true), LOGIN_TIMEOUT_MS);
+			function finish(result) {
+				clearTimeout(timer);
+				observer.disconnect();
+				listeners.abort();
+				resolve({
+					pathname,
+					...result
+				});
+			}
+			function cancel() {
+				finish({});
+			}
+			function check(timedOut = false) {
+				if (window.location.pathname !== pathname) return cancel();
+				const control = findControl(selector, label);
+				if (control) finish({ control });
+				else if (timedOut) finish({ timedOut: true });
+			}
+			function onManualLogin(event) {
+				if (!event.isTrusted) return;
+				const target = event.target.closest?.("button, a, [role=\"button\"], input:not([type=\"search\"])");
+				if (target && (event.type === "input" || /登录|认证/.test(controlText(target)))) cancel();
+			}
+			const options = {
+				capture: true,
+				signal: listeners.signal
+			};
+			window.addEventListener("pagehide", cancel, options);
+			document.addEventListener("click", onManualLogin, options);
+			document.addEventListener("input", onManualLogin, options);
+			observer.observe(document.documentElement, {
+				subtree: true,
+				childList: true,
+				characterData: true,
+				attributeFilter: [
+					"hidden",
+					"disabled",
+					"aria-disabled"
+				]
+			});
+		});
+	}
 	var console$9 = MyConsole("[sysaq.login]");
 	async function register$4() {
 		installNotification();
 		console$9("进入实验室安全教育平台登录页");
-		if (!document.evaluate("//button[.//span[contains(., '点击登录')]]", document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue) {
-			console$9("未找到“点击登录”按钮，停止自动跳转，请手动登录", "", "warn");
-			return;
-		}
+		const { control, pathname, timedOut } = await waitForLoginControl("button", "点击登录");
+		if (window.location.pathname !== pathname) return;
+		if (timedOut) console$9("未找到“点击登录”按钮，停止自动跳转，请手动登录", "", "warn");
+		if (!control) return;
 		toast("info", "正在前往实验室安全教育平台登录页…", 3);
 		console$9("识别到\"点击登录\"按钮，自动跳转认证页");
 		const url = new URL(window.location.href);
@@ -15309,14 +15566,13 @@ self.onmessage = async (e) => {
 	async function register$3() {
 		installNotification();
 		console$8("进入实验室安全教育平台认证页");
-		const button = document.evaluate(".//a[contains(., '统一身份认证登录')]", document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
-		if (!button) {
-			console$8("未找到“统一身份认证登录”链接，停止自动认证，请手动登录", "", "warn");
-			return;
-		}
+		const { control, pathname, timedOut } = await waitForLoginControl("a", "统一身份认证登录");
+		if (window.location.pathname !== pathname) return;
+		if (timedOut) console$8("未找到“统一身份认证登录”链接，停止自动认证，请手动登录", "", "warn");
+		if (!control) return;
 		toast("info", "正在前往统一身份认证页…", 3);
 		console$8("识别到\"统一身份认证登录\"链接，自动点击");
-		simulateClick(button);
+		simulateClick(control);
 	}
 	var console$7 = MyConsole("[评教]");
 	async function register$2() {
@@ -15675,14 +15931,9 @@ self.onmessage = async (e) => {
 			items: [{
 				title: "教务系统",
 				url: "https://jwgl.nxu.edu.cn"
-			}, ...[
-				8080,
-				8081,
-				8082,
-				8083
-			].map((port, index) => ({
+			}, ...JWGL_BACKUP_PORTS.map((port, index) => ({
 				title: `备用${index + 1}`,
-				url: `http://202.201.128.234:${port}`
+				url: jwglBackupUrl(DEFAULT_JWGL_BACKUP_IP, port)
 			}))]
 		},
 		{
@@ -15918,11 +16169,6 @@ self.onmessage = async (e) => {
 		});
 		patchPortalHistory({ onNavigate });
 		await onNavigate();
-	}
-	function isJwglSite(ctx) {
-		if (ctx.host === "jwgl.nxu.edu.cn" || ctx.isJwglIp) return true;
-		if (ctx.isWebvpn && (isWebVpnRealHost(ctx.vpnContext, "jwgl.nxu.edu.cn") || isWebVpnRealHost(ctx.vpnContext, "202.201.128.234"))) return true;
-		return false;
 	}
 	function jwglPathOrUrl(ctx) {
 		if (ctx.isWebvpn) return ctx.vpnContext?.realPath || "";
