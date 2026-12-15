@@ -263,7 +263,7 @@ UI 应优先按 `error.code` 分流，`message` 用于用户提示和诊断，�
 - `portal/components/hall-injector.js`：等待门户 iframe 和应用列表，注入四组卡片；按 DOM id 幂等且合并并发。
 - `sslvpn/pages/settings.page.js`：接管并挂载设置页。
 - `sslvpn/pages/about.page.js`：读取资源、接管并挂载关于页。
-- `sysaq/pages/login.page.js`、`sysaq/pages/auth.page.js`：分别查找并点击实验室安全平台的登录和统一身份认证入口。
+- `sysaq/pages/login.page.js` 识别登录按钮后在当前路径追加 `login`，保留 WebVPN 前缀、查询参数和片段。`sysaq/pages/auth.page.js` 点击统一身份认证链接。两页共用 `sysaq/auth/wait-for-login-control.js`，最多等待 15 秒，用户手动登录或离开当前路径后停止等待。
 - `weixin/pages/fast-login.page.js`：快速登录参数和按钮。
 - `pingjiao/pages/notify.page.js`：仅提示自动评教未实现。
 - `tuanwei/pages/download.page.js`：读取开关、保证同页单次运行，统一用通知适配器显示 toast（单条常驻进度，成功/失败/手动接管时替换，离页清理）；`components/auto-download.js` 处理识别、三次上限与手动接管，`components/attachment.js` 校验附件并等待下载回调。

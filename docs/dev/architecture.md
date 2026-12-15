@@ -8,7 +8,7 @@ Better NXU 同时增强 WebVPN、统一身份认证、教务系统、信息门�
 
 - 交付 `dist/better-nxu.user.js` 和 `dist/better-nxu.meta.js`。
 - 安装脚本必须保持单文件，不含 SystemJS 或动态 chunk。
-- 依赖 ScriptCat `@run-at document-idle` 的“所有内容加载完成”保证，入口不再重复等待 `readyState`。
+- ScriptCat 在 `@run-at document-idle` 时执行入口。各页面负责等待异步渲染的控件。
 - 运行在 ScriptCat `@inject-into page` 模型下，共享存储域为 `h.nxu`。
 - 当前元数据固定为 22 个 `@match`、16 个 `@grant`、6 个 `@require`、7 个 `@resource`、5 个 `@connect`，并包含完整 `==UserConfig==`。
 

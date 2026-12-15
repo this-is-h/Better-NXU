@@ -26,7 +26,7 @@ vite-plugin-monkey 官方支持单文件中的动态 import，并会改用 Syste
 - 普通页面节点继续使用原生 `createElement`，因为这里不需要 `GM_addElement` 的跨作用域能力，且可少一项 grant。
 - 运行时生成的 JSON 使用原生 `<a download>` 下载 Blob URL，并在完成后回收链接和 Object URL；不额外申请下载权限。
 - ScriptCat 原生 UserConfig 入口继续提供，但不能替代当前带校验、条件禁用、密钥管理和两级重置的设置页。
-- ScriptCat 的 `document-idle` 已表示内容加载完成；入口不再重复实现 readyState 等待。
+- 入口在 ScriptCat 的 `document-idle` 阶段直接执行。异步渲染的控件可能稍后才出现，各页面按需设置等待条件和超时时间。
 
 ## 3. 为什么 `@inject-into page` 不能改
 
