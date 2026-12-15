@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Better NXU
 // @namespace    https://thisish.com/
-// @version      2.1.1
+// @version      2.1.2
 // @author       H
 // @description  这是一个提高各种 NXU 网站体验的用户脚本（Userscript）
 // @match        *://webvpn.nxu.edu.cn/*
@@ -23,15 +23,15 @@
 // @match        *://www.cnki.net/xmlRead/trialRead*
 // @match        *://f.wanfangdata.com.cn/online/pc/periodical_html*
 // @require      data:application/javascript,%3B(function()%7Bvar%20w%3D(typeof%20unsafeWindow!%3D%3D'undefined')%3FunsafeWindow%3Awindow%3Bvar%20c%3D(typeof%20CAT_userConfig!%3D%3D'undefined')%3FCAT_userConfig%3Aundefined%3Bif(c)%7Bw.CAT_userConfig%3Dc%3Bwindow.CAT_userConfig%3Dc%3B%7D%7D)()%3B
-// @require      https://cdnjs.cloudflare.com/ajax/libs/vue/3.5.45/vue.global.prod.min.js#sha384-8SaM1k/WoMo3RugF5T99/LlfVn0iWchtOkmpk2rEECKX/BrhEgV44Ab22Y4CKKDx
-// @require      https://unpkg.com/@zumer/snapdom@3.7.5/dist/snapdom.js#sha384-xiTilgh2FRBi16JzGVQOJiZ0G+TqHazobQjzh9flLx4M2hI/27tUWcGVv4lK/lsJ
+// @require      https://cdnjs.cloudflare.com/ajax/libs/vue/3.5.47/vue.global.prod.min.js#sha384-J1mN+2m3ygRNgm3GkDDKNG3oAQxm39pj2swSjkB8xDiniidBmqvE9KXUQop+XvDU
+// @require      https://unpkg.com/@zumer/snapdom@3.10.1/dist/snapdom.js#sha384-dZnnHOfVJ2cfVG2IDntG6ymbXt6Un73O0rlIb5TFEWKboLA9T2oEB/CqE/5RYqgG
 // @require      data:application/javascript,%3B(function()%7Bvar%20w%3D(typeof%20unsafeWindow!%3D%3D'undefined')%3FunsafeWindow%3Awindow%3Bvar%20s%3D(typeof%20snapdom!%3D%3D'undefined')%3Fsnapdom%3A(typeof%20window!%3D%3D'undefined'%3Fwindow.snapdom%3Aundefined)%3Bif(s)%7Bw.snapdom%3Ds%3Bwindow.snapdom%3Ds%3B%7D%7D)()%3B
 // @require      https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js#sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT
 // @require      data:application/javascript,%3B(function()%7Bvar%20w%3D(typeof%20unsafeWindow!%3D%3D'undefined')%3FunsafeWindow%3Awindow%3Bvar%20x%3D(typeof%20XLSX!%3D%3D'undefined')%3FXLSX%3A(typeof%20window!%3D%3D'undefined'%3Fwindow.XLSX%3Aundefined)%3Bif(x)%7Bw.XLSX%3Dx%3Bwindow.XLSX%3Dx%3B%7D%7D)()%3B
 // @resource     about-md             https://raw.giteeusercontent.com/thisish/Better-NXU/raw/main/README.md
-// @resource     dompurify-js         https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.4.18/purify.min.js#sha384-lkArbWjiZKuE+bzKbj1vOEF7DKYBDNvgwZMCt5OH8bdRB92zpzyNska9Q/XKPHQD
+// @resource     dompurify-js         https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.5.1/purify.min.js#sha384-0wW2WsM7JTc/TTsxe+kNSzU+dvZH64ADzDeTAofsegjyZ0zHFqR13c2PNlRYidAV
 // @resource     github-markdown-css  https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.9.0/github-markdown.min.css#sha384-dvqix+FXNZkkgkfxRwowYZelxQUSFEjEbDpb1k1mIMw84dsT8M3NM2CJC3xyp2hh
-// @resource     marked-js            https://unpkg.com/marked@18.2.0/lib/marked.umd.js#sha384-DDYDxilZ1LlqPSbaRHlrwh12h+3fUewuQj7HjscrZIWt5bGyQ+n0DHtIoZE3i3zU
+// @resource     marked-js            https://unpkg.com/marked@18.4.1/lib/marked.umd.js#sha384-SJ+I3dJg+sJEce9OVHQmvC9rdBsK1s2PWpTgyRszuNqNkiAqsN0HivO/4vjD7EE9
 // @resource     tesseract-js         https://unpkg.com/tesseract.js@7.0.0/dist/tesseract.min.js#sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM
 // @resource     update-md            https://raw.giteeusercontent.com/thisish/Better-NXU/raw/main/CHANGELOG.md
 // @resource     vant-css             https://cdnjs.cloudflare.com/ajax/libs/vant/4.10.2/index.min.css#sha384-/emcjTEhfcL99sMjPCGhXaThIpqFm61vsVdjpoJHtfHHJ/mY354KjvR3/POEs56i
@@ -401,7 +401,7 @@ TuanWei:
 		if (!cue || typeof AudioContext === "undefined") return;
 		try {
 			ctx ??= new AudioContext();
-			if (ctx.state === "suspended") ctx.resume();
+			if (ctx.state === "suspended") ctx.resume().catch(() => {});
 			if (ctx.state === "closed") return;
 			const master = ctx.createGain();
 			master.gain.value = Math.min(1, Math.max(0, volume)) * .45;
@@ -516,8 +516,8 @@ TuanWei:
 --tst-success:light-dark(#12a36b,#4ade80);--tst-error:light-dark(#e5484d,#f87171);--tst-warning:light-dark(#c77d00,#fbbf24);--tst-info:light-dark(#2f7de1,#60a5fa);
 --tst-size:44px;--tst-radius:22px;--tst-gap:8px;--tst-pad:16px;--tst-stack-offset:10px;--tst-stack-scale:.05;
 position:fixed;inset:0;z-index:2147483647;pointer-events:none;font:500 14px/1.3 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-.tst-viewport[data-theme=light]{color-scheme:light}
-.tst-viewport[data-theme=dark]{color-scheme:dark}
+.tst-viewport[data-tst-theme=light]{color-scheme:light}
+.tst-viewport[data-tst-theme=dark]{color-scheme:dark}
 .tst-viewport:dir(rtl){--tst-flip:-1}
 .tst-viewport:dir(rtl) .tst-progress::after{transform-origin:right}
 .tst-viewport[data-position^=top]{--tst-dir:-1}
@@ -586,8 +586,7 @@ opacity:calc(var(--tp)*1.5 - .25);filter:blur(calc((1 - var(--tp))*10px));transf
 .tst-title{font-weight:550;font-variant-numeric:tabular-nums}
 .tst-count,.tst-meta{margin-inline-start:6px;opacity:.7}
 .tst-meta{font-weight:450;font-size:12px}
-.tst-timer{position:absolute;inset:auto 0 0 0;height:2px;background:var(--c);opacity:.45;transform-origin:left;animation:tst-timer var(--tst-life) linear forwards;pointer-events:none}
-.tst-viewport:hover .tst-timer,.tst-viewport:has(:focus-visible) .tst-timer{animation-play-state:paused}
+.tst-timer{position:absolute;inset:auto 0 0 0;height:2px;background:var(--c);opacity:.45;transform-origin:left;transform:scaleX(var(--tst-time-left,1));pointer-events:none}
 .tst-viewport:dir(rtl) .tst-timer{transform-origin:right}
 .tst-ghost{position:absolute;inset-inline-start:0;top:0;pointer-events:none}
 .tst-progress{position:absolute;inset:auto 0 0 0;height:3px;background:color-mix(in srgb,var(--on) 14%,transparent);opacity:var(--tp);pointer-events:none}
@@ -605,15 +604,14 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 /* 30px look, 44px target: taller hit area, narrow enough sideways that neighbours (8px apart) never overlap */
 .tst-action::before,.tst-close::before{content:'';position:absolute;inset:-7px -3px}
 .tst-slot:focus-visible{outline:none}
-.tst-slot:focus-visible .tst{outline:2px solid var(--on);outline-offset:-5px}
+.tst-slot:focus-visible .tst,.tst-slot[data-shortcut-focus]:focus-within .tst{outline:2px solid var(--on);outline-offset:-5px}
 .tst-close svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 @media (hover:hover){.tst-action:hover{background:color-mix(in srgb,var(--on) 82%,var(--fill))}.tst-secondary:hover,.tst-close:hover{background:color-mix(in srgb,var(--on) 10%,transparent);color:var(--on)}}
 .tst-action:not(:disabled):active,.tst-close:not(:disabled):active{scale:.96}
-.tst-action:focus-visible,.tst-close:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+.tst-action:focus-visible,.tst-close:focus-visible,.tst-slot[data-shortcut-focus] .tst-action:focus,.tst-slot[data-shortcut-focus] .tst-close:focus{outline:2px solid var(--on);outline-offset:2px}
 
 @keyframes tst-out{to{transform:translateY(calc(var(--tst-dir)*12px)) scale(.92);opacity:0;filter:blur(4px)}}
 @keyframes tst-swap{from{opacity:0;scale:.25;filter:blur(4px)}}
-@keyframes tst-timer{to{transform:scaleX(0)}}
 @keyframes tst-in-btn{from{opacity:0;translate:0 8px;filter:blur(4px)}}
 @keyframes tst-in-up{from{opacity:0;transform:translateY(12px);filter:blur(4px)}}
 @keyframes tst-draw{to{stroke-dashoffset:0}}
@@ -649,6 +647,8 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 		duration: 5e3
 	};
 	var autoDuration = (type, hasAction) => type === "loading" || type === "error" || hasAction ? 0 : TIMING.duration;
+	var countdown = Symbol();
+	var remainingLife = (e) => e.lifeTimer === void 0 ? e.remaining : Math.max(0, e.remaining - (Date.now() - e.startedAt));
 	var DEFAULT_LABELS = {
 		region: "Notifications",
 		dismiss: "Dismiss notification"
@@ -674,6 +674,8 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 		const pending = [];
 		const live = new Map();
 		const owner = new Map();
+		const doc = typeof document === "undefined" ? void 0 : document;
+		let hidden = !!doc?.hidden;
 		const emit = () => subs.forEach((fn) => fn());
 		const setToasts = (toasts) => {
 			state = {
@@ -683,8 +685,10 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 			emit();
 		};
 		const announce = (type, title, description) => {
-			if (typeof sound === "function") sound(type);
-			else if (sound) chime(type, volume);
+			try {
+				if (typeof sound === "function") sound(type);
+				else if (sound) chime(type, volume);
+			} catch {}
 			flip = !flip;
 			const text = (description ? `${title}. ${description}` : title) + (flip ? "\xA0" : "");
 			state = {
@@ -703,23 +707,37 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 			if (!e) return;
 			clearTimeout(e.lifeTimer);
 			e.lifeTimer = void 0;
-			if (find(id)?.phase !== "open" || e.paused || e.remaining <= 0) return;
-			e.startedAt = Date.now();
-			e.lifeTimer = setTimeout(() => dismiss(id), e.remaining);
+			if (find(id)?.phase === "open" && !e.paused && !hidden && e.base > 0) {
+				e.startedAt = Date.now();
+				e.lifeTimer = setTimeout(() => close(id), e.remaining);
+			}
+			e.countdownSubs?.forEach((fn) => fn());
 		}
 		function show(type, title, opts = {}) {
 			if (opts.id === void 0 && !opts.action && !opts.secondary && !opts.image && !opts.meta && !opts.className) {
 				const dup = state.toasts.at(-1);
-				if (dup && dup.type === type && dup.title === title && dup.description === opts.description && (dup.phase === "enter" || dup.phase === "open")) {
+				if (dup && dup.type === type && dup.title === title && dup.description === opts.description && dup.duration === (opts.duration ?? autoDuration(type, false)) && dup.progress === opts.progress && (dup.phase === "enter" || dup.phase === "open")) {
 					bump(dup.id);
-					return dup.id;
+					return owner.get(dup.id) ?? dup.id;
 				}
 			}
-			const id = opts.id ?? `toast-${++counter}`;
+			let id = opts.id ?? `toast-${++counter}`;
+			if (opts.id === void 0) while (entries.has(id) || live.has(id) || pending.some((x) => x.id === id)) id = `toast-${++counter}`;
 			const open = state.toasts.filter((t) => t.phase === "enter" || t.phase === "open");
 			const holds = (opts.duration ?? autoDuration(type, !!(opts.action || opts.secondary))) === 0;
 			const isHeld = (t) => entries.get(t.id)?.base === 0 && t.type !== "loading";
-			if (held === "queue" && !releasing && (open.some(isHeld) || pending.length)) {
+			const waiting = opts.id !== void 0 ? pending.find((x) => x.id === id) : void 0;
+			if (waiting) {
+				Object.assign(waiting, {
+					type,
+					title,
+					opts,
+					holds
+				});
+				return id;
+			}
+			const same = opts.id !== void 0 ? find(live.get(id) ?? id) : void 0;
+			if (held === "queue" && !releasing && !same && (open.some(isHeld) || pending.length)) {
 				pending.push({
 					id,
 					type,
@@ -729,12 +747,16 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 				});
 				return id;
 			}
-			let cur = open.at(-1);
-			if (held === "list") {
+			let cur = same ?? open.at(-1);
+			if (held === "list" && !same) {
 				if (!holds) cur = open.filter((t) => !isHeld(t)).at(-1);
 				else if (cur && isHeld(cur)) cur = void 0;
 			}
 			if (cur) {
+				if (same && (same.phase === "closing" || same.phase === "exit")) {
+					clearTimeout(entries.get(same.id)?.phaseTimer);
+					patch(same.id, { phase: "open" });
+				}
 				live.set(id, cur.id);
 				owner.set(cur.id, id);
 				patch(cur.id, { count: 1 });
@@ -831,18 +853,25 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 				const n = find(id);
 				e.remaining = autoDuration(n.type, !!(n.action || n.secondary));
 			}
-			if (p.duration !== void 0 || p.type !== void 0 || p.action !== void 0 || p.secondary !== void 0) e.base = e.remaining, patch(id, { duration: e.remaining });
+			if (p.duration !== void 0 || p.type !== void 0 || p.action !== void 0 || p.secondary !== void 0) {
+				e.base = e.remaining;
+				patch(id, { duration: e.remaining });
+			}
 			startLife(id);
-			if (!(p.progress !== void 0 && p.type === void 0) && (p.title !== void 0 || p.description !== void 0 || p.type !== void 0)) announce(p.type ?? t.type, p.title ?? t.title, p.description ?? t.description);
+			if (!(p.progress !== void 0 && p.type === void 0 && !(p.progress === 1 && (p.title !== void 0 && p.title !== t.title || p.description !== void 0 && p.description !== t.description))) && (p.title !== void 0 || p.description !== void 0 || p.type !== void 0)) announce(p.type ?? t.type, p.title ?? t.title, p.description ?? t.description);
 		}
 		function act(id, which = "action") {
-			const result = find(id)?.[which]?.onClick();
-			if (result && typeof result === "object") apply(id, {
+			const current = find(id);
+			if (!current || current.phase === "closing" || current.phase === "exit") return;
+			const caller = owner.get(id);
+			const result = current?.[which]?.onClick();
+			if (!current || owner.get(id) !== caller || find(id) !== current) return;
+			if (result && typeof result === "object" && !("then" in result)) apply(id, {
 				action: null,
 				secondary: null,
 				...result
 			});
-			else dismiss(id);
+			else close(id);
 		}
 		function bump(id) {
 			const e = entries.get(id);
@@ -853,15 +882,20 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 			startLife(id);
 		}
 		function dismiss(id, opts = {}) {
-			if (id === void 0) return pending.length = 0, state.toasts.forEach((t2) => dismiss(t2.id, opts));
+			if (id === void 0) return pending.length = 0, state.toasts.forEach((t) => close(t.id, opts));
 			const waiting = pending.findIndex((x) => x.id === id);
 			if (waiting >= 0) return void pending.splice(waiting, 1);
-			id = live.get(id) ?? id;
+			const callerId = id;
+			id = live.get(callerId) ?? callerId;
+			if (owner.get(id) !== callerId) return void live.delete(callerId);
+			close(id, opts);
+		}
+		function close(id, opts = {}) {
 			const t = find(id);
 			const e = entries.get(id);
 			if (!t || !e || t.phase === "exit" || t.phase === "closing" && !opts.immediate) return;
 			clearTimeout(e.phaseTimer);
-			clearTimeout(e.lifeTimer);
+			stopLife(e);
 			const leave = () => {
 				patch(id, { phase: "exit" });
 				e.phaseTimer = setTimeout(() => {
@@ -876,16 +910,19 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 			patch(id, { phase: "closing" });
 			e.phaseTimer = setTimeout(leave, TIMING.closing);
 		}
+		function stopLife(e) {
+			if (e.lifeTimer === void 0) return;
+			e.remaining = remainingLife(e);
+			clearTimeout(e.lifeTimer);
+			e.lifeTimer = void 0;
+			e.countdownSubs?.forEach((fn) => fn());
+		}
 		function pause(id) {
 			if (id === void 0) return [...entries.keys()].forEach(pause);
 			const e = entries.get(id);
 			if (!e || e.paused) return;
 			e.paused = true;
-			if (e.lifeTimer) {
-				clearTimeout(e.lifeTimer);
-				e.lifeTimer = void 0;
-				e.remaining = Math.max(0, e.remaining - (Date.now() - e.startedAt));
-			}
+			stopLife(e);
 		}
 		function resume(id) {
 			if (id === void 0) return [...entries.keys()].forEach(resume);
@@ -894,9 +931,20 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 			e.paused = false;
 			startLife(id);
 		}
+		doc?.addEventListener("visibilitychange", () => {
+			if (hidden === doc.hidden) return;
+			hidden = doc.hidden;
+			if (hidden) entries.forEach(stopLife);
+			else entries.forEach((_, id) => startLife(id));
+		});
 		function promise(p, m) {
 			const id = show("loading", m.loading);
-			const pr = typeof p === "function" ? p() : p;
+			let pr;
+			try {
+				pr = typeof p === "function" ? p() : p;
+			} catch (err) {
+				pr = Promise.reject(err);
+			}
 			pr.then((v) => update(id, {
 				type: "success",
 				title: typeof m.success === "function" ? m.success(v) : m.success
@@ -907,6 +955,17 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 			return pr;
 		}
 		return {
+			[countdown](id, onChange) {
+				const e = entries.get(id);
+				if (!e) return;
+				const listeners = e.countdownSubs ??= new Set();
+				listeners.add(onChange);
+				return {
+					remaining: () => e.base > 0 ? Math.min(1, remainingLife(e) / e.base) : 1,
+					running: () => e.lifeTimer !== void 0,
+					unsubscribe: () => listeners.delete(onChange)
+				};
+			},
 			show,
 			success: (title, o) => show("success", title, o),
 			error: (title, o) => show("error", title, o),
@@ -917,6 +976,7 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 			update,
 			act,
 			dismiss,
+			close,
 			pause,
 			resume,
 			configure(c) {
@@ -925,16 +985,19 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 				if (c.icons) setIcons(c.icons);
 				if (c.sound !== void 0) sound = c.sound;
 				if (c.volume !== void 0) volume = c.volume;
-				state = {
-					...state,
-					...c.position && { position: c.position },
-					...c.theme && { theme: c.theme },
-					...c.labels && { labels: {
-						...state.labels,
-						...definedOnly(c.labels)
-					} }
-				};
-				emit();
+				const labels = c.labels ? {
+					...state.labels,
+					...definedOnly(c.labels)
+				} : state.labels;
+				if (c.position && c.position !== state.position || c.theme && c.theme !== state.theme || labels.region !== state.labels.region || labels.dismiss !== state.labels.dismiss) {
+					state = {
+						...state,
+						position: c.position ?? state.position,
+						theme: c.theme ?? state.theme,
+						labels
+					};
+					emit();
+				}
 			},
 			subscribe(fn) {
 				subs.add(fn);
@@ -993,29 +1056,43 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 			raf$1 = requestAnimationFrame(tick);
 		}
 	}
+	function stop$1(task) {
+		tasks.delete(task);
+		if (!tasks.size && raf$1) {
+			cancelAnimationFrame(raf$1);
+			raf$1 = 0;
+		}
+	}
 	var reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 	var clamp$1 = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+	var layoutPending = new Set();
 	var layoutQueued = false;
 	function scheduleLayout(vp) {
-		if (!vp || layoutQueued) return;
+		if (!vp) return;
+		layoutPending.add(vp);
+		if (layoutQueued) return;
 		layoutQueued = true;
 		requestAnimationFrame(() => {
 			layoutQueued = false;
-			const gap = parseFloat(getComputedStyle(vp).getPropertyValue("--tst-gap")) || 8;
-			const slots = [...vp.querySelectorAll(".tst-slot")].map((s) => [Number(s.style.getPropertyValue("--tst-i")) || 0, s]).sort((a, b) => a[0] - b[0]);
-			const phaseOf = (s) => s.firstElementChild?.getAttribute("data-phase");
-			if (slots.filter(([, s]) => phaseOf(s) === "enter" || phaseOf(s) === "open").length > 1) vp.setAttribute("data-list", "");
-			else if (slots.length <= 1) vp.removeAttribute("data-list");
-			let acc = 0;
-			for (const [, s] of slots) {
-				const v = `${acc}px`;
-				if (!s.style.getPropertyValue("--tst-ey")) {
-					s.setAttribute("data-new", "");
-					requestAnimationFrame(() => requestAnimationFrame(() => s.removeAttribute("data-new")));
+			for (const vp2 of layoutPending) {
+				if (!vp2.isConnected) continue;
+				const gap = parseFloat(getComputedStyle(vp2).getPropertyValue("--tst-gap")) || 8;
+				const slots = [...vp2.querySelectorAll(".tst-slot")].map((s) => [Number(s.style.getPropertyValue("--tst-i")) || 0, s]).sort((a, b) => a[0] - b[0]);
+				const phaseOf = (s) => s.firstElementChild?.getAttribute("data-phase");
+				if (slots.filter(([, s]) => phaseOf(s) === "enter" || phaseOf(s) === "open").length > 1) vp2.setAttribute("data-list", "");
+				else if (slots.length <= 1) vp2.removeAttribute("data-list");
+				let acc = 0;
+				for (const [, s] of slots) {
+					const v = `${acc}px`;
+					if (!s.style.getPropertyValue("--tst-ey")) {
+						s.setAttribute("data-new", "");
+						requestAnimationFrame(() => requestAnimationFrame(() => s.removeAttribute("data-new")));
+					}
+					if (s.style.getPropertyValue("--tst-ey") !== v) s.style.setProperty("--tst-ey", v);
+					if (phaseOf(s) !== "closing" && phaseOf(s) !== "exit") acc += s.offsetHeight + gap;
 				}
-				if (s.style.getPropertyValue("--tst-ey") !== v) s.style.setProperty("--tst-ey", v);
-				if (phaseOf(s) !== "closing" && phaseOf(s) !== "exit") acc += s.offsetHeight + gap;
 			}
+			layoutPending.clear();
 		});
 	}
 	function watchMotion(slot, id, t) {
@@ -1090,6 +1167,7 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 				apply();
 			} else run(task);
 		};
+		let reactTimer;
 		const aim = () => {
 			const open = phase === "open";
 			w.to = open ? fullW : SIZE;
@@ -1155,31 +1233,27 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 				h.tune(cfg.morph);
 				if (phase === "open") {
 					w.v = -260;
-					setTimeout(() => lastType && react(lastType), 200);
+					clearTimeout(reactTimer);
+					reactTimer = setTimeout(() => lastType && react(lastType), 200);
 				}
 			}
 			if (phase !== "exit") aim(), kick();
 		});
 		const copy = body?.querySelector(".tst-copy");
-		const titleOf = () => copy?.querySelector(".tst-title")?.innerHTML;
-		const kind = () => `${pill.dataset.type}|${!!pill.querySelector(".tst-progress")}`;
-		let snap = copy ? {
-			html: copy.innerHTML,
-			w: copy.offsetWidth,
-			title: titleOf(),
-			kind: kind()
-		} : void 0;
+		const snapshot = (element) => ({
+			html: element.innerHTML,
+			node: element.cloneNode(true),
+			w: element.offsetWidth,
+			title: element.querySelector(".tst-title")?.innerHTML,
+			kind: `${pill.dataset.type}|${!!pill.querySelector(".tst-progress")}`
+		});
+		let snap = copy ? snapshot(copy) : void 0;
 		let ghost;
 		let lastRoll = 0;
 		const mo = new MutationObserver(() => {
 			if (!copy || !body) return;
 			const prev = snap;
-			snap = {
-				html: copy.innerHTML,
-				w: copy.offsetWidth,
-				title: titleOf(),
-				kind: kind()
-			};
+			snap = snapshot(copy);
 			if (!prev || prev.html === snap.html || prev.title === snap.title || prev.kind === snap.kind && snap.kind.endsWith("true") || phase !== "open" || reduced()) return;
 			if (performance.now() - lastRoll < 450) return;
 			lastRoll = performance.now();
@@ -1188,7 +1262,7 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 			ghost.className = "tst-copy tst-ghost";
 			ghost.setAttribute("aria-hidden", "true");
 			ghost.style.width = `${prev.w}px`;
-			ghost.innerHTML = prev.html;
+			ghost.append(...prev.node.childNodes);
 			body.append(ghost);
 			const g = ghost;
 			const easing = "cubic-bezier(.2,.8,.2,1)";
@@ -1232,7 +1306,7 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 			spinOn = getSvg();
 			if (spinOn && !reduced()) spin = spinOn.animate([{ rotate: "0deg" }, { rotate: "360deg" }], {
 				duration: 800,
-				iterations: Infinity
+				iterations: 1e400
 			});
 		};
 		let curType = pill.dataset.type;
@@ -1281,6 +1355,8 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 			attributeFilter: ["data-type"]
 		});
 		return () => {
+			stop$1(task);
+			clearTimeout(reactTimer);
 			clearTimeout(ready);
 			imo.disconnect();
 			tmo.disconnect();
@@ -1329,34 +1405,104 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 				slot.setAttribute("data-flung", "");
 				slot.style.setProperty("--dx", `${dx / len * reach}px`);
 				slot.style.setProperty("--dy", `${rawDy / len * reach}px`);
-				t.dismiss(id, { immediate: true });
+				t.close(id, { immediate: true });
 			} else slot.style.removeProperty("--dx"), slot.style.removeProperty("--dy");
+		};
+		const cancel = () => {
+			if (!active) return;
+			active = false;
+			slot.removeAttribute("data-dragging");
+			slot.style.removeProperty("--dx");
+			slot.style.removeProperty("--dy");
 		};
 		slot.addEventListener("pointerdown", down);
 		slot.addEventListener("pointermove", move);
 		slot.addEventListener("pointerup", up);
-		slot.addEventListener("pointercancel", up);
+		slot.addEventListener("pointercancel", cancel);
 		return () => {
 			slot.removeEventListener("pointerdown", down);
 			slot.removeEventListener("pointermove", move);
 			slot.removeEventListener("pointerup", up);
-			slot.removeEventListener("pointercancel", up);
+			slot.removeEventListener("pointercancel", cancel);
+		};
+	}
+	function watchTimerBar(slot, id, t) {
+		const clock = t[countdown](id, sync);
+		if (!clock) return () => {};
+		const draw = () => {
+			const remaining = clock.remaining();
+			slot.style.setProperty("--tst-time-left", String(remaining));
+			return clock.running() && remaining > 0;
+		};
+		function sync() {
+			const item = t.getState().toasts.find((item2) => item2.id === id);
+			if ((item?.action || item?.secondary) && item.duration > 0 && draw() && !reduced()) run(draw);
+			else stop$1(draw);
+		}
+		sync();
+		return () => {
+			clock.unsubscribe();
+			stop$1(draw);
+			slot.style.removeProperty("--tst-time-left");
 		};
 	}
 	function bindToast(slot, id, t = toast$1) {
 		const stopDrag = watchDrag(slot, id, t);
 		const stopMotion = watchMotion(slot, id, t);
-		return () => (stopDrag(), stopMotion());
+		const stopTimerBar = watchTimerBar(slot, id, t);
+		return () => (stopDrag(), stopMotion(), stopTimerBar());
 	}
 	var BUSY = "dialog,[role=dialog],[aria-modal=true],[role=menu],[role=listbox],input,textarea,select,[contenteditable]";
+	var keyboardMounts = 0;
+	var viewportStores = new Map();
 	function onToastKey(e) {
-		if (e.defaultPrevented || !toast$1.getState().toasts.length) return;
+		if (e.defaultPrevented) return;
 		if (e.key === "Escape") {
-			if (!document.activeElement?.closest(BUSY)) toast$1.dismiss();
-		} else if (e.altKey && e.code === "KeyT") {
+			const active = document.activeElement;
+			if (active?.closest(BUSY)) return;
+			const slot = active?.closest(".tst-viewport .tst-slot");
+			const viewport = slot?.closest(".tst-viewport");
+			const store = (viewport && viewportStores.get(viewport)) ?? toast$1;
+			const slots = viewport?.querySelectorAll(".tst-slot");
+			const focused = slot && slots && store.getState().toasts[[...slots].indexOf(slot)];
+			const id = focused && (focused.phase === "enter" || focused.phase === "open") ? focused.id : void 0;
+			if (slot && !id) return;
+			const activeStores = [...new Set([toast$1, ...viewportStores.values()])].filter((t) => t.getState().toasts.length);
+			if (!activeStores.length) return;
+			e.preventDefault();
+			if (id) store.close(id);
+			else activeStores.forEach((t) => t.dismiss());
+		} else if (e.altKey && (e.code === "KeyT" || e.key.toLowerCase() === "t")) {
 			const slots = document.querySelectorAll(".tst-viewport .tst-slot");
-			(document.querySelector(".tst-viewport button:not([tabindex=\"-1\"])") ?? slots[slots.length - 1])?.focus();
+			const newest = slots[slots.length - 1];
+			const target = newest?.querySelector("button:not([tabindex=\"-1\"])") ?? newest;
+			if (target) {
+				e.preventDefault();
+				const slot = target.closest(".tst-slot");
+				if (slot && !slot.hasAttribute("data-shortcut-focus")) {
+					slot.setAttribute("data-shortcut-focus", "");
+					const clear = (event) => {
+						if (slot.contains(event.relatedTarget)) return;
+						slot.removeAttribute("data-shortcut-focus");
+						slot.removeEventListener("focusout", clear);
+					};
+					slot.addEventListener("focusout", clear);
+				}
+				target.focus();
+				const viewport = target.closest(".tst-viewport");
+				((viewport && viewportStores.get(viewport)) ?? toast$1).pause();
+			}
 		}
+	}
+	function retainToastKeys() {
+		if (typeof document === "undefined") return () => {};
+		if (keyboardMounts++ === 0) document.addEventListener("keydown", onToastKey);
+		let released = false;
+		return () => {
+			if (released) return;
+			released = true;
+			if (--keyboardMounts === 0) document.removeEventListener("keydown", onToastKey);
+		};
 	}
 	var el = (tag, cls, parent) => {
 		const n = document.createElement(tag);
@@ -1381,20 +1527,25 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 	};
 	function mountToaster(opts = {}) {
 		if (typeof document === "undefined") return () => {};
-		const { nonce, ...config } = opts;
+		const { nonce, store = toast$1, ...config } = opts;
 		injectStyles(document, { nonce });
-		toast$1.configure(config);
+		store.configure(config);
 		const vp = el("div", "tst-viewport", document.body);
+		viewportStores.set(vp, store);
 		vp.setAttribute("role", "region");
 		const status = el("div", "tst-sr", vp);
 		status.setAttribute("role", "status");
 		const alert = el("div", "tst-sr", vp);
 		alert.setAttribute("role", "alert");
-		vp.onpointerenter = () => toast$1.pause();
-		vp.onpointerleave = () => toast$1.resume();
-		vp.addEventListener("focusin", (e) => e.target.matches(":focus-visible") && toast$1.pause());
-		vp.addEventListener("focusout", () => toast$1.resume());
-		document.addEventListener("keydown", onToastKey);
+		vp.onpointerenter = () => store.pause();
+		vp.onpointerleave = () => {
+			if (!vp.contains(document.activeElement)) store.resume();
+		};
+		vp.addEventListener("focusin", (e) => e.target.matches(":focus-visible") && store.pause());
+		vp.addEventListener("focusout", (e) => {
+			if (!vp.contains(e.relatedTarget) && !vp.matches(":hover")) store.resume();
+		});
+		const releaseKeys = retainToastKeys();
 		const nodes = new Map();
 		function build(t) {
 			const slot = el("div", "tst-slot", vp);
@@ -1403,9 +1554,9 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 			return { slot };
 		}
 		function render() {
-			const s = toast$1.getState();
+			const s = store.getState();
 			vp.dataset.position = s.position;
-			vp.dataset.theme = s.theme;
+			vp.dataset.tstTheme = s.theme;
 			vp.setAttribute("aria-label", s.labels.region);
 			status.textContent = s.status;
 			alert.textContent = s.alert;
@@ -1420,7 +1571,6 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 				card.className = t.className ? `tst ${t.className}` : "tst";
 				card.dataset.phase = t.phase;
 				card.dataset.type = t.type;
-				card.style.setProperty("--tst-life", `${t.duration}ms`);
 				const iconKey = t.image ?? t.type;
 				if (n.type !== iconKey) {
 					card.querySelector(".tst-icon")?.remove();
@@ -1437,10 +1587,8 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 				}
 				const timed = (t.action || t.secondary) && t.duration > 0;
 				const timer = card.querySelector(".tst-timer");
-				if (!timed || timer?.dataset.k !== String(t.duration)) {
-					timer?.remove();
-					if (timed) el("div", "tst-timer", card).dataset.k = String(t.duration);
-				}
+				if (!timed) timer?.remove();
+				else if (!timer) el("div", "tst-timer", card);
 				let bar = card.querySelector(".tst-progress");
 				if (t.progress === void 0) bar?.remove();
 				else (bar ??= card.insertBefore(el("div", "tst-progress"), card.firstChild)).style.setProperty("--pg", String(t.progress));
@@ -1467,7 +1615,7 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 					if (!sec) {
 						sec = el("button", "tst-action tst-secondary");
 						sec.type = "button";
-						sec.onclick = () => toast$1.act(t.id, "secondary");
+						sec.onclick = () => store.act(t.id, "secondary");
 						body.insertBefore(sec, body.querySelector(".tst-action, .tst-close"));
 					}
 					sec.textContent = t.secondary.label;
@@ -1480,7 +1628,7 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 						act = el("button", "tst-action");
 						act.type = "button";
 						body.insertBefore(act, body.querySelector(".tst-close"));
-						act.onclick = () => toast$1.act(t.id);
+						act.onclick = () => store.act(t.id);
 					}
 					act.textContent = t.action.label;
 					act.tabIndex = t.phase === "open" ? 0 : -1;
@@ -1493,20 +1641,24 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 						close = el("button", "tst-close", body);
 						close.type = "button";
 						close.append(svg("", ["M6 6l12 12M18 6L6 18"], 12));
-						close.onclick = () => toast$1.dismiss(t.id);
+						close.onclick = () => store.close(t.id);
 					}
 					close.setAttribute("aria-label", s.labels.dismiss);
 					close.tabIndex = t.phase === "open" ? 0 : -1;
 				}
-				n.off ??= bindToast(n.slot, t.id);
+				n.off ??= bindToast(n.slot, t.id, store);
 			});
 		}
-		const off = toast$1.subscribe(render);
+		const off = store.subscribe(render);
 		render();
+		let mounted = true;
 		return () => {
+			if (!mounted) return;
+			mounted = false;
 			off();
-			document.removeEventListener("keydown", onToastKey);
+			releaseKeys();
 			nodes.forEach((n) => n.off?.());
+			viewportStores.delete(vp);
 			vp.remove();
 		};
 	}
@@ -1647,24 +1799,24 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 	function setToastSound(enabled) {
 		toast$1.configure({ sound: enabled });
 	}
-	function betterNXUVersionClick() {
-		if (typeof _GM?.xmlHttpRequest !== "function") {
-			toast("warning", "一言暂时不可用，请稍后重试", 3);
-			return;
-		}
-		_GM.xmlHttpRequest({
-			method: "GET",
-			url: "https://v1.hitokoto.cn/"
-		}).then((response) => {
-			try {
-				const json = JSON.parse(response.responseText);
-				toast("info", json?.hitokoto ? `${json.hitokoto}\n——${json.from || ""}` : "之前点的太快啦，请稍后重试", 3);
-			} catch {
-				toast("info", "之前点的太快啦，请稍后重试", 3);
+	async function betterNXUVersionClick() {
+		try {
+			const response = await _GM.xmlHttpRequest({
+				method: "GET",
+				url: "https://v1.hitokoto.cn/",
+				timeout: 1e4
+			});
+			if (response.status === 429) {
+				toast("info", "一言请求过于频繁，请稍后再试", 3);
+				return;
 			}
-		}).catch(() => {
+			if (response.status !== 200) throw new Error("一言请求失败");
+			const { hitokoto, from } = JSON.parse(response.responseText);
+			if (!hitokoto?.trim()) throw new Error("一言内容为空");
+			toast("info", hitokoto, 5, { description: from || "" });
+		} catch {
 			toast("warning", "一言暂时不可用，请稍后重试", 3);
-		});
+		}
 	}
 	function toast(type, message, duration = type === "loading" ? 0 : 5, options = {}) {
 		installNotification();
@@ -1812,12 +1964,16 @@ transition-property:background-color,scale;transition-duration:.15s;transition-t
 	var console$37 = MyConsole("[credentials]");
 	function settingsOptions(host) {
 		return {
-			description: "请前往配置相关信息",
+			description: `请在设置中检查${host === "Jwgl" ? "教务系统" : "WebVPN"}的账号和密码，也可以在当前页面手动登录。`,
 			action: {
 				label: "前往配置",
-				onClick: () => {
-					if (host === "Jwgl") _unsafeWindow.CAT_userConfig();
-					else _GM_openInTab("https://sslvpn.nxu.edu.cn/h/settings", { active: true });
+				onClick: async () => {
+					try {
+						if (host === "Jwgl") await _unsafeWindow.CAT_userConfig();
+						else await _GM_openInTab("https://sslvpn.nxu.edu.cn/h/settings", { active: true });
+					} catch {
+						toast("warning", "无法打开设置，请在 ScriptCat 中配置账号和密码", 5);
+					}
 				}
 			}
 		};
@@ -2012,62 +2168,257 @@ self.onmessage = async (e) => {
 };
 `;
 	}
-	var ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
-	var SLIDER_ASSETS = {
-		runtime: {
-			url: `${ORT_BASE}ort.min.js`,
-			sha384: "Gcu8U60SCeoyIiwfPwFy+eRexUuRRE9UYEXcm6vLDFVkGxcB1kk/gTv9FKTgoA6h"
-		},
-		module: {
-			url: `${ORT_BASE}ort-wasm-simd-threaded.mjs`,
-			sha384: "L9olMNCg9w3FaNhr+m7EAeeiUpM5zy2Nlh6APnoogtFXjsL4ZZZRXlYhSVJc1r3j"
-		},
-		wasm: {
-			url: `${ORT_BASE}ort-wasm-simd-threaded.wasm`,
-			sha384: "bQJgW/bZhNOlc9KU45Zu0dyd0EFfNpkOZjfHyH/90dkZQSBBGkFTsAJaabSyYA4Z"
-		},
-		model: {
-			url: "https://cdn.jsdelivr.net/npm/captcha-recognizer-js@1.0.4/model/slider.onnx.q8.onnx",
-			sha384: "6bKNnUGtWRYJcsM4Mvh3wqs0Dapp+uJhJJqScnfAw6LQwpgbJB24w9oasthHB26N"
+	async function withAbort(promise, signal) {
+		let abort;
+		const interrupted = new Promise((_, reject) => {
+			abort = () => reject(signal.reason);
+			signal.addEventListener("abort", abort, { once: true });
+			if (signal.aborted) abort();
+		});
+		try {
+			return await Promise.race([promise, interrupted]);
+		} finally {
+			signal.removeEventListener("abort", abort);
+		}
+	}
+	var CACHE_NAME = "better-nxu-recognition-v1";
+	var CACHE_TIMEOUT_MS = 1500;
+	async function matchesDigest(bytes, sha384, signal) {
+		const digest = await withAbort(crypto.subtle.digest("SHA-384", bytes), signal);
+		signal.throwIfAborted();
+		return btoa(String.fromCharCode(...new Uint8Array(digest))) === sha384;
+	}
+	async function openCache() {
+		try {
+			const page = _unsafeWindow ?? window;
+			if (!page.caches || !page.location?.origin || page.location.origin === "null") return null;
+			const base = new URL("/.better-nxu/", page.location.origin);
+			return {
+				cache: await page.caches.open(CACHE_NAME),
+				base
+			};
+		} catch {
+			return null;
+		}
+	}
+	async function readCache(pendingCache, path, signal) {
+		let timer;
+		const timeout = new Promise((resolve) => {
+			timer = setTimeout(() => resolve(null), CACHE_TIMEOUT_MS);
+		});
+		const read = async () => {
+			const storage = await pendingCache;
+			if (!storage || signal.aborted) return null;
+			const { cache, base } = storage;
+			const key = new URL(path, base).href;
+			try {
+				const response = await cache.match(key);
+				return {
+					cache,
+					key,
+					bytes: response?.ok ? await response.arrayBuffer() : null
+				};
+			} catch {
+				return {
+					cache,
+					key,
+					bytes: null,
+					readFailed: true
+				};
+			}
+		};
+		try {
+			return await withAbort(Promise.race([read(), timeout]), signal);
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+	async function storeAsset({ cache, key }, bytes) {
+		try {
+			await cache.put(key, new Response(bytes));
+			return true;
+		} catch {
+			return false;
+		}
+	}
+	var AssetResponseError = class extends Error {
+		constructor(label, reason) {
+			super(`${label}${reason}`);
+			this.reason = reason;
 		}
 	};
-	async function fetchSliderAsset({ url, sha384 }, signal) {
-		signal.throwIfAborted();
-		if (typeof _GM?.xmlHttpRequest !== "function") throw new Error("GM.xmlHttpRequest 不可用");
-		const request = _GM.xmlHttpRequest({
+	async function download(url, label, sha384, signal, report) {
+		let pending = true;
+		const options = {
 			method: "GET",
 			url,
 			responseType: "arraybuffer",
 			anonymous: true,
 			timeout: 6e4
-		});
-		let abort;
-		const aborted = new Promise((_, reject) => {
-			abort = () => {
-				reject(signal.reason);
-				request.abort?.();
-			};
-			signal.addEventListener("abort", abort, { once: true });
-			if (signal.aborted) abort();
-		});
+		};
+		if (report) options.onprogress = ({ loaded, total }) => {
+			if (pending && !signal.aborted && Number.isFinite(loaded) && loaded > 0) report({
+				loaded,
+				total: Number.isFinite(total) ? total : 0
+			});
+		};
+		const request = _GM.xmlHttpRequest(options);
+		const abort = () => request.abort?.();
+		signal.addEventListener("abort", abort, { once: true });
+		if (signal.aborted) abort();
+		let response;
 		try {
-			const response = await Promise.race([request, aborted]);
-			signal.throwIfAborted();
-			if (response.status !== 200) throw new Error(`滑块资源下载失败（HTTP ${response.status}）`);
-			if (/^content-type:\s*(?:text\/html|application\/xhtml\+xml)/im.test(response.responseHeaders || "")) throw new Error("滑块资源返回了 HTML 页面");
-			const bytes = response.response;
-			if (Object.prototype.toString.call(bytes) !== "[object ArrayBuffer]" || !bytes.byteLength) throw new Error("滑块资源不是有效的二进制文件");
-			const digest = await crypto.subtle.digest("SHA-384", bytes);
-			signal.throwIfAborted();
-			if (btoa(String.fromCharCode(...new Uint8Array(digest))) !== sha384) throw new Error("滑块资源完整性校验失败");
-			return bytes;
+			response = await withAbort(request, signal);
 		} finally {
+			pending = false;
 			signal.removeEventListener("abort", abort);
 		}
+		signal.throwIfAborted();
+		if (response.status !== 200) throw new AssetResponseError(label, `下载失败（HTTP ${response.status}）`);
+		if (/^content-type:\s*(?:text\/html|application\/xhtml\+xml)/im.test(response.responseHeaders || "")) throw new AssetResponseError(label, "下载失败，收到了 HTML 页面");
+		const bytes = response.response;
+		if (Object.prototype.toString.call(bytes) !== "[object ArrayBuffer]" || !bytes.byteLength) throw new AssetResponseError(label, "下载失败，未收到有效的二进制文件");
+		report?.({ stage: "verify" });
+		if (!await matchesDigest(bytes, sha384, signal)) throw new AssetResponseError(label, "完整性校验失败");
+		return bytes;
 	}
-	async function loadSliderAssets(signal) {
-		const entries = await Promise.all(Object.entries(SLIDER_ASSETS).map(async ([name, asset]) => [name, await fetchSliderAsset(asset, signal)]));
-		return Object.fromEntries(entries);
+	async function fetchVerifiedAsset({ url, fallbackUrl, sha384 }, label, signal, report) {
+		signal.throwIfAborted();
+		if (typeof _GM?.xmlHttpRequest !== "function") throw new Error("GM.xmlHttpRequest 不可用");
+		if (!globalThis.crypto?.subtle) throw new Error(`浏览器无法校验${label}`);
+		const sources = fallbackUrl ? [url, fallbackUrl] : [url];
+		let failure;
+		for (const source of sources) {
+			report?.({
+				stage: "download",
+				fallback: source !== url,
+				loaded: 0,
+				total: 0
+			});
+			signal.throwIfAborted();
+			try {
+				return await download(source, label, sha384, signal, report);
+			} catch (error) {
+				signal.throwIfAborted();
+				failure = error;
+			}
+		}
+		const filename = url.split("/").pop();
+		const error = new Error(`${failure?.message || `${label}下载失败`}（${filename}）`, { cause: failure });
+		error.filename = filename;
+		error.resourceDetail = `${filename} ${failure instanceof AssetResponseError ? failure.reason : "下载失败，请检查网络连接"}`;
+		throw error;
+	}
+	function assetProgress(names, label, onProgress) {
+		const states = new Map(names.map((name) => [name, {
+			name,
+			stage: "cache",
+			loaded: 0
+		}]));
+		const files = [...states.values()];
+		let received = 0;
+		let previous;
+		let lastReportedAt = -1e400;
+		return (name, change = {}) => {
+			if (name) {
+				const file = states.get(name);
+				if (change.loaded > file.loaded) received += change.loaded - file.loaded;
+				Object.assign(file, change);
+				if (change.loaded > 0) {
+					const now = Date.now();
+					if (now - lastReportedAt < 100) return;
+					lastReportedAt = now;
+				}
+			}
+			const ready = files.filter((file) => file.stage === "ready").length;
+			const pending = files.filter((file) => file.stage === "download");
+			let title = `正在读取并校验${label}缓存`;
+			let meta = `已就绪 ${ready}/${files.length}`;
+			let progress = null;
+			if (pending.length) {
+				const backup = pending.some((file) => file.fallback);
+				const resource = pending.some((file) => file.name === "model" || file.name === "language") ? pending.length === 1 ? "模型" : "模型和组件" : "组件";
+				title = `正在${backup ? "从备用地址" : ""}下载${label}${resource}`;
+				const receivedText = received >= 1e5 ? `已接收 ${(received / 1e6).toFixed(1)} MB` : "";
+				if (pending.some((file) => file.cacheUnavailable)) meta = receivedText ? `缓存不可用 · ${receivedText}` : "缓存不可用";
+				else if (receivedText) meta = receivedText;
+				const { loaded, total } = pending[0];
+				if (pending.length === 1 && total >= loaded && loaded > 0) progress = loaded / total;
+			} else if (files.some((file) => file.stage === "verify")) title = `正在校验${label}资源`;
+			else if (ready === files.length) {
+				title = `正在初始化${label}引擎`;
+				const cachedCount = files.filter((file) => file.cached).length;
+				meta = cachedCount ? `已从缓存读取 ${cachedCount}/${files.length} 项` : null;
+				if (cachedCount === files.length) meta = "已使用缓存";
+				if (files.some((file) => file.cacheUnavailable)) meta = "缓存不可用";
+			}
+			if (previous?.title === title && previous.meta === meta && previous.progress === progress) return;
+			previous = {
+				title,
+				meta,
+				progress
+			};
+			onProgress(previous);
+		};
+	}
+	async function loadVerifiedAssets(assets, signal, { group, label, loadAsset, onProgress }) {
+		signal.throwIfAborted();
+		if (!globalThis.crypto?.subtle) throw new Error(`浏览器无法校验${label}资源`);
+		let report = onProgress && assetProgress(Object.keys(assets), label, onProgress);
+		report?.();
+		const pendingCache = openCache();
+		const load = async ([name, asset]) => {
+			const cached = await readCache(pendingCache, `${group}/${name}`, signal);
+			signal.throwIfAborted();
+			if (cached?.bytes?.byteLength && await matchesDigest(cached.bytes, asset.sha384, signal)) {
+				report?.(name, {
+					stage: "ready",
+					cached: true
+				});
+				return [name, cached.bytes];
+			}
+			const cacheUnavailable = !cached || cached.readFailed;
+			const bytes = await loadAsset(asset, signal, report && ((event) => report?.(name, {
+				...event,
+				cacheUnavailable
+			})));
+			signal.throwIfAborted();
+			if (cached) storeAsset(cached, bytes).then((stored) => {
+				if (!stored && !signal.aborted) report?.(name, { cacheUnavailable: true });
+			});
+			report?.(name, { stage: "ready" });
+			return [name, bytes];
+		};
+		try {
+			return Object.fromEntries(await Promise.all(Object.entries(assets).map(load)));
+		} finally {
+			report = null;
+		}
+	}
+	var ORT_BASE = "onnxruntime-web@1.31.1/dist/";
+	function npmAsset(path, sha384) {
+		return {
+			url: `https://cdn.jsdelivr.net/npm/${path}`,
+			fallbackUrl: `https://unpkg.com/${path}`,
+			sha384
+		};
+	}
+	var SLIDER_ASSETS = {
+		runtime: npmAsset(`${ORT_BASE}ort.wasm.min.js`, "tNxIwEqSlcdvKtUte98AsccPbDKM958LBXB/+3BLS42TTihXHKTWgdqPqXI/lot8"),
+		module: npmAsset(`${ORT_BASE}ort-wasm-simd-threaded.mjs`, "L9olMNCg9w3FaNhr+m7EAeeiUpM5zy2Nlh6APnoogtFXjsL4ZZZRXlYhSVJc1r3j"),
+		wasm: npmAsset(`${ORT_BASE}ort-wasm-simd-threaded.wasm`, "bQJgW/bZhNOlc9KU45Zu0dyd0EFfNpkOZjfHyH/90dkZQSBBGkFTsAJaabSyYA4Z"),
+		model: npmAsset("captcha-recognizer-js@1.0.4/model/slider.onnx.q8.onnx", "6bKNnUGtWRYJcsM4Mvh3wqs0Dapp+uJhJJqScnfAw6LQwpgbJB24w9oasthHB26N")
+	};
+	function fetchSliderAsset(asset, signal, report) {
+		return fetchVerifiedAsset(asset, "滑块资源", signal, report);
+	}
+	function loadSliderAssets(signal, onProgress) {
+		return loadVerifiedAssets(SLIDER_ASSETS, signal, {
+			group: "slider",
+			label: "滑块识别",
+			loadAsset: fetchSliderAsset,
+			onProgress
+		});
 	}
 	var MIN_CONFIDENCE = CONF_THRESHOLD;
 	var UPSTREAM_ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
@@ -2075,18 +2426,27 @@ self.onmessage = async (e) => {
 	var DETECT_TIMEOUT_MS = 3e4;
 	var active = null;
 	function buildLocalSliderWorker({ runtimeUrl, moduleUrl, wasmUrl }) {
-		let source = buildWorkerSource();
-		const replacements = [[`importScripts(${JSON.stringify(`${UPSTREAM_ORT_BASE}ort.min.js`)});`, `importScripts(${JSON.stringify(runtimeUrl)});`], [`ort.env.wasm.wasmPaths = ${JSON.stringify(UPSTREAM_ORT_BASE)};`, `ort.env.wasm.wasmPaths = ${JSON.stringify({
-			mjs: moduleUrl,
-			wasm: wasmUrl
-		})};`]];
+		let source = buildWorkerSource().replaceAll("\r\n", "\n");
+		const replacements = [
+			[`importScripts(${JSON.stringify(`${UPSTREAM_ORT_BASE}ort.min.js`)});`, `importScripts(${JSON.stringify(runtimeUrl)});`],
+			[`ort.env.wasm.wasmPaths = ${JSON.stringify(UPSTREAM_ORT_BASE)};`, `ort.env.wasm.wasmPaths = ${JSON.stringify({
+				mjs: moduleUrl,
+				wasm: wasmUrl
+			})};`],
+			[`  // Prewarm: first session.run() JIT-compiles the graph and allocates arena
+  // buffers (~1-2s in WASM). Do it here so the first user call is as fast as
+  // later ones.
+  const dummy = new ort.Tensor('float32', new Float32Array(3 * IMGSZ * IMGSZ), [1, 3, IMGSZ, IMGSZ]);
+  await session.run({ [session.inputNames[0]]: dummy });
+`, ""]
+		];
 		for (const [from, to] of replacements) {
 			if (source.split(from).length !== 2) throw new Error("滑块 Worker 加载接口已变化");
 			source = source.replace(from, () => to);
 		}
 		return source;
 	}
-	function getSliderRecognizer() {
+	function getSliderRecognizer(onProgress) {
 		if (active) return active.ready;
 		const state = {
 			pageWindow: _unsafeWindow ?? window,
@@ -2099,16 +2459,18 @@ self.onmessage = async (e) => {
 		state.onPageHide = () => stop(state, new Error("滑块识别页面已离开"));
 		state.pageWindow.addEventListener("pagehide", state.onPageHide, { once: true });
 		active = state;
-		state.ready = initialize(state).catch((error) => {
+		state.ready = initialize(state, onProgress).catch((error) => {
 			stop(state, error);
-			throw scheduleOperationError(SLIDER_RECOGNIZER_UNAVAILABLE, `滑块识别组件加载失败：${error?.message || error}，请手动完成验证`);
+			const failure = scheduleOperationError(SLIDER_RECOGNIZER_UNAVAILABLE, `滑块识别组件加载失败：${error?.message || error}，请手动完成验证`);
+			failure.resourceDetail = error?.resourceDetail;
+			throw failure;
 		});
 		return state.ready;
 	}
-	async function initialize(state) {
+	async function initialize(state, onProgress) {
 		const timer = setTimeout(() => stop(state, new Error("滑块识别组件加载超时")), INIT_TIMEOUT_MS);
 		try {
-			const assets = await loadSliderAssets(state.controller.signal);
+			const assets = await loadSliderAssets(state.controller.signal, onProgress);
 			state.controller.signal.throwIfAborted();
 			const pageWindow = state.pageWindow;
 			const objectUrl = (bytes, type) => {
@@ -2433,7 +2795,7 @@ self.onmessage = async (e) => {
 	function canvasFingerprint(canvas) {
 		if (!canvas?.width || !canvas.height) return null;
 		const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
-		let hash = 2166136261;
+		let hash = 0x811c9dc5;
 		let painted = false;
 		for (let i = 0; i < pixels.length; i++) {
 			hash = Math.imul(hash ^ pixels[i], 16777619);
@@ -2535,22 +2897,31 @@ self.onmessage = async (e) => {
 			console$36("滑块验证码未出现，跳过");
 			return false;
 		}
-		let toastHandle = toast("loading", "正在识别滑块验证…", 0);
+		let toastHandle = toast("loading", "正在等待滑块图片加载…", 0);
 		const controller = new AbortController();
 		const onPageHide = () => controller.abort(new Error("页面已离开"));
 		window.addEventListener("pagehide", onPageHide, { once: true });
-		const showProgress = (message) => {
-			updateToastHandle(toastHandle, { title: message });
+		const showProgress = (title, meta = null) => {
+			updateToastHandle(toastHandle, {
+				title,
+				meta,
+				progress: null
+			});
 		};
 		console$36("发现滑块验证码，开始自动识别");
+		const imageFailure = "滑块图片加载失败，请刷新图片或手动验证";
+		let failureTitle = imageFailure;
 		try {
 			const { pieceImg } = await waitForSliderElements();
 			if (!pieceImg.width || !pieceImg.height) throw new Error("展示位图 canvas 尺寸无效，无法确定滑动坐标系");
 			controller.signal.throwIfAborted();
-			const rec = await getSliderRecognizer();
-			let manualMessage = "滑块验证无法自动完成，请手动操作";
+			const rec = await getSliderRecognizer((patch) => updateToastHandle(toastHandle, patch));
+			showProgress("正在等待滑块图片就绪…");
+			let manualMessage = "未能确定缺口位置，请手动拖动滑块";
 			const result = await runSliderAttempts(async (frame, attempt) => {
 				const { bgImg, pieceImg, slider } = frame;
+				failureTitle = "滑块识别失败，请手动拖动滑块";
+				showProgress("正在识别滑块缺口…", `第 ${attempt}/3 次`);
 				const { box, confidence } = await rec.detect(bgImg, {
 					displayWidth: pieceImg.width,
 					displayHeight: pieceImg.height
@@ -2560,24 +2931,31 @@ self.onmessage = async (e) => {
 				if (!isSameSliderFrame(frame, readSliderFrame())) return "refreshed";
 				if (!box || box.length !== 4 || !box.every(Number.isFinite)) return "manual";
 				if (!Number.isFinite(confidence) || confidence < MIN_CONFIDENCE) {
-					manualMessage = "滑块验证识别置信度过低，请手动操作";
+					manualMessage = "缺口位置不够明确，请手动拖动滑块";
 					return "manual";
 				}
 				const distance = Math.round(box[0]);
 				console$36(`第 ${attempt}/3 次滑块拖动，距离: ${distance}px`);
+				failureTitle = "滑块拖动失败，请手动完成验证";
+				showProgress("正在拖动滑块…");
 				await dragIdsSlider(slider, distance, { signal: controller.signal });
 				controller.signal.throwIfAborted();
-				showProgress("滑块已拖动，等待验证与跳转…");
+				showProgress("滑块已拖动，正在等待验证结果…");
 				return "submitted";
 			}, {
 				signal: controller.signal,
-				onRetry: (attempt) => showProgress(`验证码已刷新，正在重试（${attempt}/3）…`)
+				onRetry: (attempt) => {
+					failureTitle = imageFailure;
+					showProgress("正在等待新的滑块图片…", `第 ${attempt}/3 次`);
+				}
 			});
 			if (result === "exhausted" || result === "manual") {
 				console$36(result === "exhausted" ? "滑块验证已达 3 次尝试上限，停止自动识别" : manualMessage, { result }, "warn");
 				updateToastHandle(toastHandle, {
 					type: "warning",
 					title: result === "exhausted" ? "滑块自动验证已尝试 3 次，请手动完成验证" : manualMessage,
+					progress: null,
+					meta: null,
 					duration: 0
 				});
 				toastHandle = null;
@@ -2590,11 +2968,14 @@ self.onmessage = async (e) => {
 				console$36("页面已离开，停止滑块自动识别", "", "info");
 				return false;
 			}
-			const isScheduleError = err?.code === SLIDER_RECOGNIZER_UNAVAILABLE;
+			if (err?.code === "SLIDER_RECOGNIZER_UNAVAILABLE") failureTitle = "滑块识别组件加载失败，请手动完成验证";
 			console$36("滑块验证识别异常", err, "error");
 			updateToastHandle(toastHandle, {
 				type: "error",
-				title: isScheduleError ? err.message : "滑块验证识别失败，请手动操作",
+				title: failureTitle,
+				description: err?.resourceDetail || "",
+				progress: null,
+				meta: null,
 				duration: 5e3
 			});
 			toastHandle = null;
@@ -2720,7 +3101,6 @@ self.onmessage = async (e) => {
 			console$35("拒绝在非统一认证页面执行自动登录", { href: window.location.href }, "error");
 			return;
 		}
-		toast("info", "正在填写统一认证登录信息…", 3);
 		if (!requireCredentials("WebVPN")) return;
 		const authErrorText = getAuthErrorText();
 		if (authErrorText) {
@@ -2731,6 +3111,7 @@ self.onmessage = async (e) => {
 		}
 		try {
 			authLoginSubmitting = true;
+			toast("info", "正在填写统一认证登录信息…", 3);
 			const usernameInput = await waitForElement("#pwdFromId #username, .login-main .m-account #username, input#username", { timeout: 12e3 });
 			const passwordInput = await waitForElement("#pwdFromId #password, .login-main .m-account #password, input#password", { timeout: 12e3 });
 			const username = String(getGMValue("WebVPN.username") || "");
@@ -2756,6 +3137,7 @@ self.onmessage = async (e) => {
 				if (await Promise.resolve(pageWindow$4.checkForm()) === false) {
 					authLoginSubmitting = false;
 					console$35("页面 checkForm 校验未通过，停止自动提交", "", "warn");
+					toast("warning", "登录表单校验未通过，请按页面提示检查后手动登录", 5);
 					return;
 				}
 				const form = document.querySelector("#pwdFromId, .login-main form");
@@ -2878,11 +3260,16 @@ self.onmessage = async (e) => {
 			console$31("WebVPN.autoReLogin 未开启，跳过自动二次认证", "", "info");
 			return;
 		}
-		toast("info", "尝试自动登录...");
-		if (typeof pageWindow$3.reAuthByCombined === "function") {
-			pageWindow$3.reAuthByCombined("weixin");
+		if (typeof pageWindow$3.reAuthByCombined === "function") try {
+			toast("info", "正在打开微信二次验证，请按页面提示完成授权");
+			await pageWindow$3.reAuthByCombined("weixin");
 			console$31("已触发微信二次认证，等待页面响应", "", "info");
-		} else console$31("页面未提供 reAuthByCombined 函数，无法自动通过二次验证", void 0, "warn");
+			return;
+		} catch (error) {
+			console$31("微信二次验证启动失败", error, "warn");
+		}
+		else console$31("页面未提供 reAuthByCombined 函数，无法自动通过二次验证", void 0, "warn");
+		toast("warning", "无法打开微信二次验证，请在页面上手动选择验证方式", 5);
 	}
 	var console$30 = MyConsole("[ids.callback]");
 	function redirectToWeixinScan(query) {
@@ -2890,7 +3277,7 @@ self.onmessage = async (e) => {
 			console$30("WebVPN.autoReLogin 未开启，跳过微信扫码跳转", "", "info");
 			return;
 		}
-		toast("info", "尝试自动登录...");
+		toast("info", "正在前往微信快速登录页…");
 		const target = new URL("https://open.weixin.qq.com/connect/qrconnect");
 		target.searchParams.set("appid", query.get("appid") || "");
 		target.searchParams.set("redirect_uri", "https://ids.nxu.edu.cn/authserver/callback");
@@ -2907,8 +3294,6 @@ self.onmessage = async (e) => {
 			console$30("未匹配回调修复所需的授权失败提示，跳过自动跳转", { warningFound: Boolean(warning) }, "info");
 			return;
 		}
-		toast("info", "请稍候...");
-		toast("info", "尝试跳转至正确页面");
 		const callback = new URL("https://ids.nxu.edu.cn/authserver/callback");
 		callback.searchParams.set("code", query.get("code") || "");
 		callback.searchParams.set("state", query.get("state") || "");
@@ -2919,6 +3304,7 @@ self.onmessage = async (e) => {
 			return;
 		}
 		console$30("即将跳转至 WebVPN 统一认证回调页", "", "info");
+		toast("info", "正在返回 WebVPN 继续微信授权…");
 		location.href = callbackUrl;
 	}
 	async function register$17() {
@@ -2970,12 +3356,16 @@ self.onmessage = async (e) => {
 		try {
 			if (!await waitOrToast(".js_quick_login", {
 				predicate: (element) => element.querySelector("button"),
+				timeoutMessage: "微信快速登录入口加载超时，请扫码登录",
+				errorMessage: "无法加载微信快速登录入口，请扫码登录",
 				level: "error",
 				duration: 4
 			})) return;
 			const visible = await waitOrToast(".js_quick_login", {
 				timeout: 1e4,
 				predicate: (element) => element.style.display !== "none",
+				timeoutMessage: "微信快速登录入口未显示，请扫码登录",
+				errorMessage: "微信快速登录暂时不可用，请扫码登录",
 				level: "error",
 				duration: 4
 			});
@@ -2984,11 +3374,11 @@ self.onmessage = async (e) => {
 			console$28("已点击微信快速登录按钮，等待页面响应", "", "info");
 		} catch (error) {
 			console$28("微信快速登录中止，请手动操作", error, "error");
-			toast("error", error.message || "微信登录入口加载失败，请手动操作", 4);
+			toast("error", "微信快速登录未完成，请扫码登录", 4);
 		}
 	}
 	var console$27 = MyConsole("[use-app-page]");
-	function mountAppPage({ id, title, deployMessage = "请等待工具部署", extraSetup } = {}) {
+	function mountAppPage({ id, title, deployMessage = "正在加载页面…", extraSetup } = {}) {
 		document.body.replaceChildren();
 		if (title) document.title = title;
 		installNotification();
@@ -3074,11 +3464,7 @@ self.onmessage = async (e) => {
 	});
 	var useRect = (elementOrRef) => {
 		const element = (0, vue.unref)(elementOrRef);
-		if (isWindow(element)) {
-			const width2 = element.innerWidth;
-			const height2 = element.innerHeight;
-			return makeDOMRect(width2, height2);
-		}
+		if (isWindow(element)) return makeDOMRect(element.innerWidth, element.innerHeight);
 		if (element == null ? void 0 : element.getBoundingClientRect) return element.getBoundingClientRect();
 		return makeDOMRect(0, 0);
 	};
@@ -4322,20 +4708,28 @@ self.onmessage = async (e) => {
 	var isArray = Array.isArray;
 	var isString = (val) => typeof val === "string";
 	var isObject = (val) => val !== null && typeof val === "object";
+	var STRING_CACHE_MAX_SIZE = 1e4;
 	var cacheStringFunction = (fn) => {
-		const cache = Object.create(null);
+		let cache = Object.create(null);
+		let size = 0;
 		return ((str) => {
-			return cache[str] || (cache[str] = fn(str));
+			const hit = cache[str];
+			if (hit !== void 0) return hit;
+			if (++size > STRING_CACHE_MAX_SIZE) {
+				cache = Object.create(null);
+				size = 1;
+			}
+			return cache[str] = fn(str);
 		});
 	};
 	var hyphenateRE = /\B([A-Z])/g;
 	var hyphenate = cacheStringFunction((str) => str.replace(hyphenateRE, "-$1").toLowerCase());
-	function normalizeStyle$1(value) {
+	function normalizeStyle(value) {
 		if (isArray(value)) {
 			const res = {};
 			for (let i = 0; i < value.length; i++) {
 				const item = value[i];
-				const normalized = isString(item) ? parseStringStyle(item) : normalizeStyle$1(item);
+				const normalized = isString(item) ? parseStringStyle(item) : normalizeStyle(item);
 				if (normalized) for (const key in normalized) res[key] = normalized[key];
 			}
 			return res;
@@ -4354,6 +4748,7 @@ self.onmessage = async (e) => {
 		});
 		return ret;
 	}
+	var vendorPrefixRE = /^(?:webkit|moz|ms)-/;
 	function stringifyStyle(styles) {
 		if (!styles) return "";
 		if (isString(styles)) return styles;
@@ -4361,17 +4756,18 @@ self.onmessage = async (e) => {
 		for (const key in styles) {
 			const value = styles[key];
 			if (isString(value) || typeof value === "number") {
-				const normalizedKey = key.startsWith(`--`) ? key : hyphenate(key);
+				let normalizedKey = key.startsWith(`--`) ? key : hyphenate(key);
+				if (vendorPrefixRE.test(normalizedKey)) normalizedKey = `-${normalizedKey}`;
 				ret += `${normalizedKey}:${value};`;
 			}
 		}
 		return ret;
 	}
-	function normalizeClass$1(value) {
+	function normalizeClass(value) {
 		let res = "";
 		if (isString(value)) res = value;
 		else if (isArray(value)) for (let i = 0; i < value.length; i++) {
-			const normalized = normalizeClass$1(value[i]);
+			const normalized = normalizeClass(value[i]);
 			if (normalized) res += normalized + " ";
 		}
 		else if (isObject(value)) {
@@ -5335,8 +5731,8 @@ self.onmessage = async (e) => {
 			const parsedStyle = (0, vue.ref)("");
 			(0, vue.watchEffect)(() => {
 				const { titleClass, titleStyle } = props;
-				parsedClass.value = titleClass ? normalizeClass$1(titleClass) : "";
-				parsedStyle.value = titleStyle && typeof titleStyle !== "string" ? stringifyStyle(normalizeStyle$1(titleStyle)) : titleStyle;
+				parsedClass.value = titleClass ? normalizeClass(titleClass) : "";
+				parsedStyle.value = titleStyle && typeof titleStyle !== "string" ? stringifyStyle(normalizeStyle(titleStyle)) : titleStyle;
 			});
 			const renderTitle = (onClickTab) => (0, vue.createVNode)(TabTitle, (0, vue.mergeProps)({
 				"key": id,
@@ -5772,7 +6168,7 @@ self.onmessage = async (e) => {
 					const isNumber = props.type === "number";
 					value = formatNumber(value, isNumber, isNumber);
 					if (trigger === "onBlur" && value !== "" && (props.min !== void 0 || props.max !== void 0)) {
-						const adjustedValue = clamp(+value, (_a = props.min) != null ? _a : -Infinity, (_b = props.max) != null ? _b : Infinity);
+						const adjustedValue = clamp(+value, (_a = props.min) != null ? _a : -1e400, (_b = props.max) != null ? _b : 1e400);
 						if (+value !== adjustedValue) value = adjustedValue.toString();
 					}
 				}
@@ -8187,7 +8583,7 @@ self.onmessage = async (e) => {
 		disabled: Boolean,
 		readonly: Boolean,
 		lazyLoad: Boolean,
-		maxCount: makeNumericProp(Infinity),
+		maxCount: makeNumericProp(1e400),
 		imageFit: makeStringProp("cover"),
 		resultType: makeStringProp("dataUrl"),
 		uploadIcon: makeStringProp("photograph"),
@@ -8213,7 +8609,7 @@ self.onmessage = async (e) => {
 				String,
 				Function
 			],
-			default: Infinity
+			default: 1e400
 		}
 	};
 	var Uploader = withInstall((0, vue.defineComponent)({
@@ -8619,26 +9015,19 @@ self.onmessage = async (e) => {
 					toast("error", "完全重置失败，请稍后重试", 4);
 				}
 			};
-			const openNativeConfig = () => {
+			const openNativeConfig = async () => {
 				try {
-					pageWindow.CAT_userConfig?.();
+					await pageWindow.CAT_userConfig();
 				} catch (error) {
 					console("打开 ScriptCat 原生配置失败", error, "error");
-					toast("error", "暂时无法打开 ScriptCat 原生配置", 4);
+					toast("error", "无法打开原生配置，请在 ScriptCat 中打开脚本设置", 5);
 				}
 			};
 			(0, vue.onBeforeUpdate)(() => {
 				webVPNCustomCardRefs.value = [];
 				jwglCustomMenuRefs.value = [];
 			});
-			(0, vue.onMounted)(() => {
-				if (props.deployToast) updateToastHandle(props.deployToast, {
-					type: "success",
-					title: "设置页面部署完毕",
-					duration: 2e3
-				});
-				else toast("success", "设置页面部署完毕", 2);
-			});
+			(0, vue.onMounted)(() => removeToastHandle(props.deployToast));
 			return (_ctx, _cache) => {
 				const _component_van_form = (0, vue.resolveComponent)("van-form");
 				return (0, vue.openBlock)(), (0, vue.createElementBlock)(vue.Fragment, null, [(0, vue.createElementVNode)("section", _hoisted_1$8, [(0, vue.createElementVNode)("div", _hoisted_2$7, [_cache[19] || (_cache[19] = (0, vue.createElementVNode)("span", { class: "settings-function-title" }, "Better NXU 设置", -1)), (0, vue.createElementVNode)("span", _hoisted_3$7, "修改会自动保存 · Better NXU V " + (0, vue.toDisplayString)(__props.scriptVersion), 1)]), (0, vue.createElementVNode)("div", _hoisted_4$5, [
@@ -9236,12 +9625,7 @@ self.onmessage = async (e) => {
 			(0, vue.onMounted)(() => {
 				renderMarkdown(document.getElementById("aboutmd"), props.aboutMd);
 				renderMarkdown(document.getElementById("updatemd"), props.updateMd);
-				if (props.deployToast) updateToastHandle(props.deployToast, {
-					type: "success",
-					title: "关于我们部署完毕",
-					duration: 2e3
-				});
-				else toast("success", "关于我们部署完毕", 2);
+				removeToastHandle(props.deployToast);
 			});
 			return (_ctx, _cache) => {
 				return (0, vue.openBlock)(), (0, vue.createElementBlock)(vue.Fragment, null, [
@@ -9530,68 +9914,233 @@ self.onmessage = async (e) => {
 			throw scheduleOperationError(OCR_ENGINE_UNAVAILABLE, `验证码识别组件加载失败：${error?.message || error}`);
 		}
 	}
-	var OCR_STATUS_LABELS = {
-		"loading tesseract core": "OCR核心加载",
-		"initializing tesseract": "OCR初始化",
-		"loading language traineddata": "加载OCR语言训练数据",
-		"initializing api": "初始化OCR接口",
-		"recognizing text": "识别验证码"
-	};
-	var console$22 = MyConsole("[OCR]");
-	function withTimeout(promise, timeoutMs, message) {
-		let timer;
-		const timeout = new Promise((_, reject) => {
-			timer = setTimeout(() => reject(new Error(message)), timeoutMs);
-		});
-		return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+	var OCR_BASE = "tesseract.js@7.0.0/dist/worker.min.js";
+	var OCR_CORE_BASE = "tesseract.js-core@7.0.0/tesseract-core-";
+	var OCR_LANGUAGE = "@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz";
+	function asset(path, sha384) {
+		return {
+			url: `https://unpkg.com/${path}`,
+			fallbackUrl: `https://cdn.jsdelivr.net/npm/${path}`,
+			sha384
+		};
 	}
+	var OCR_WORKER_ASSET = asset(OCR_BASE, "iUyp1FxLBc4DYaSwxT1/G6elMdSh3vvQffNSmMiySoXDpk2XfS9ZcM4RjPSiqiw3");
+	var OCR_LANGUAGE_ASSET = asset(OCR_LANGUAGE, "JI+fraGAoc5GBGIliuqzHRnP1nJyrukg5ggNSBv/TO+YOVj+6Te6XXQOx7ia10xq");
+	var OCR_CORE_ASSETS = Object.freeze({
+		relaxedSimd: asset(`${OCR_CORE_BASE}relaxedsimd-lstm.wasm.js`, "/8lT8Rpy0sk4iWEyUA0rKewXOiWu/nV0JjVCd2vMw2nlpqBsk1/6GttRwex7g/S8"),
+		simd: asset(`${OCR_CORE_BASE}simd-lstm.wasm.js`, "1PHRxr8cs/w6IDh6HZYHEHS+Li9cfjahWYKnioD1xvjs7wZD20qpwhD2+ZvhDmHU"),
+		portable: asset(`${OCR_CORE_BASE}lstm.wasm.js`, "ljppwjVnA7rpAU/v9enQiR6pXDStaEAYw9I+7ddiEynJcmDNnjHCmcvizBeO3cSA")
+	});
+	var LOCAL_OCR_ASSETS = Object.freeze({
+		worker: OCR_WORKER_ASSET,
+		core: OCR_CORE_ASSETS.portable,
+		language: OCR_LANGUAGE_ASSET
+	});
+	function supportsSimd(opcode) {
+		if (typeof globalThis.WebAssembly?.validate !== "function") return false;
+		const header = [
+			0,
+			97,
+			115,
+			109,
+			1,
+			0,
+			0,
+			0
+		];
+		const types = [
+			1,
+			6,
+			1,
+			96,
+			1,
+			123,
+			1,
+			123
+		];
+		const functions = [
+			3,
+			2,
+			1,
+			0
+		];
+		const body = [
+			0,
+			32,
+			0,
+			253,
+			...opcode,
+			11
+		];
+		const code = [
+			10,
+			body.length + 2,
+			1,
+			body.length,
+			...body
+		];
+		return globalThis.WebAssembly.validate(new Uint8Array([
+			...header,
+			...types,
+			...functions,
+			...code
+		]));
+	}
+	function selectOcrCoreAsset() {
+		if (supportsSimd([129, 2])) return OCR_CORE_ASSETS.relaxedSimd;
+		if (supportsSimd([77])) return OCR_CORE_ASSETS.simd;
+		return OCR_CORE_ASSETS.portable;
+	}
+	function fetchOcrAsset(asset, signal, report) {
+		return fetchVerifiedAsset(asset, "验证码识别资源", signal, report);
+	}
+	function createLoginOcrWorker(signal, options) {
+		const page = _unsafeWindow ?? window;
+		const local = globalThis.crypto?.subtle && typeof _GM?.xmlHttpRequest === "function" && typeof page.Blob === "function" && typeof page.URL?.createObjectURL === "function";
+		return createLocalOcrWorker(signal, {
+			...options,
+			assets: local ? {
+				...LOCAL_OCR_ASSETS,
+				core: selectOcrCoreAsset()
+			} : null,
+			parameters: null,
+			initTimeoutMs: 45e3
+		});
+	}
+	async function createLocalOcrWorker(signal, { page = _unsafeWindow ?? window, loadAsset = fetchOcrAsset, createWorker = createOcrWorker, logger, onProgress, assets = LOCAL_OCR_ASSETS, parameters = {
+		tessedit_char_whitelist: "0123456789",
+		tessedit_pageseg_mode: "7"
+	}, initTimeoutMs = 9e4 } = {}) {
+		const controller = new AbortController();
+		const cancel = () => controller.abort(signal.reason);
+		signal.addEventListener("abort", cancel, { once: true });
+		if (signal.aborted) cancel();
+		let timer = setTimeout(() => controller.abort(new Error("验证码识别组件加载超时")), initTimeoutMs);
+		const urls = [];
+		const localUrl = (bytes, type = "text/javascript") => {
+			const blob = new page.Blob([new page.Blob([bytes])], { type });
+			const url = page.URL.createObjectURL(blob);
+			urls.push(url);
+			return typeof page.vpn_rewrite_url === "function" ? page.vpn_rewrite_url(url) : url;
+		};
+		let worker;
+		let pendingWorker;
+		let disposed = false;
+		const terminate = (value) => Promise.resolve().then(() => value?.terminate()).catch(() => {});
+		const dispose = () => {
+			if (disposed) return;
+			disposed = true;
+			clearTimeout(timer);
+			signal.removeEventListener("abort", cancel);
+			controller.signal.removeEventListener("abort", dispose);
+			if (worker) terminate(worker);
+			else if (pendingWorker) pendingWorker.then(terminate, () => {});
+			for (const url of urls) page.URL.revokeObjectURL(url);
+		};
+		controller.signal.addEventListener("abort", dispose, { once: true });
+		try {
+			controller.signal.throwIfAborted();
+			const options = { logger: (message) => {
+				if (!disposed && !controller.signal.aborted) logger?.(message);
+			} };
+			if (assets) {
+				const files = await loadVerifiedAssets(assets, controller.signal, {
+					group: "ocr",
+					label: "验证码识别",
+					loadAsset,
+					onProgress
+				});
+				controller.signal.throwIfAborted();
+				options.workerPath = localUrl(files.worker);
+				options.workerBlobURL = false;
+				options.corePath = `${localUrl(files.core)}#.js`;
+				options.langPath = `${localUrl(files.language, "application/octet-stream")}#`;
+				options.cacheMethod = "none";
+			}
+			pendingWorker = createWorker("eng", 1, options);
+			worker = await withAbort(pendingWorker, controller.signal);
+			if (parameters) await withAbort(worker.setParameters(parameters), controller.signal);
+			clearTimeout(timer);
+			return {
+				async recognize(image) {
+					controller.signal.throwIfAborted();
+					timer = setTimeout(() => controller.abort(new Error("验证码识别超时")), 3e4);
+					try {
+						return await withAbort(worker.recognize(image), controller.signal);
+					} finally {
+						clearTimeout(timer);
+					}
+				},
+				dispose
+			};
+		} catch (error) {
+			controller.abort(error);
+			dispose();
+			throw error;
+		}
+	}
+	var OCR_STATUS_LABELS = {
+		"loading tesseract core": "正在初始化文字识别组件",
+		"initializing tesseract": "正在准备文字识别",
+		"loading language traineddata": "正在读取英文识别数据",
+		"initializing api": "正在准备文字识别"
+	};
+	function createOcrProgress(update, recognitionTitle = () => "正在识别验证码") {
+		let resourceMeta;
+		return {
+			onProgress(patch) {
+				resourceMeta = patch.meta;
+				update(patch);
+			},
+			logger({ status, progress }) {
+				const recognizing = status === "recognizing text";
+				const title = recognizing ? recognitionTitle() : OCR_STATUS_LABELS[status];
+				const value = Number(progress);
+				if (!title || !Number.isFinite(value)) return;
+				const fraction = Math.min(1, Math.max(0, value));
+				const percent = `${Math.round(fraction * 100)}%`;
+				update({
+					title,
+					progress: fraction,
+					meta: !recognizing && resourceMeta ? `${resourceMeta} · ${percent}` : percent
+				});
+			}
+		};
+	}
+	var console$22 = MyConsole("[OCR]");
 	async function readJwglCaptcha(progressToast) {
 		const url = new URL("captcha/image.action", window.location.href).href;
-		console$22("开始加载验证码图片", { url }, "info");
-		installNotification();
 		let worker;
 		const ownsToast = !progressToast;
-		progressToast ??= toast("loading", "正在识别验证码，首次使用需下载识别模型，请耐心等待...", 0);
-		let active = true;
-		let workerPromise;
+		progressToast ??= toast("loading", "正在准备验证码识别…", 0);
+		const controller = new AbortController();
+		const onPageHide = () => controller.abort();
+		window.addEventListener?.("pagehide", onPageHide, { once: true });
 		try {
-			workerPromise = createOcrWorker("eng", 1, { logger: (m) => {
-				if (!active) return;
-				const statusText = OCR_STATUS_LABELS[m.status];
-				if (statusText) console$22("识别进度", {
-					status: statusText,
-					progress: Number(m.progress || 0)
-				}, "debug");
-				const progress = Number(m.progress);
-				if (statusText && Number.isFinite(progress)) {
-					const value = Math.min(1, Math.max(0, progress));
-					updateToastHandle(progressToast, {
-						title: statusText,
-						progress: value,
-						meta: `${Math.round(value * 100)}%`
-					});
-				}
-			} });
-			worker = await withTimeout(workerPromise, 45e3, "验证码识别组件加载超时");
-			const code = ((await withTimeout(worker.recognize(url), 3e4, "验证码识别超时"))?.data?.text || "").replace(/\s+/g, "");
+			const progress = createOcrProgress((patch) => updateToastHandle(progressToast, patch));
+			worker = await createLoginOcrWorker(controller.signal, progress);
+			updateToastHandle(progressToast, {
+				title: "正在加载验证码图片",
+				progress: null,
+				meta: null
+			});
+			const result = await worker.recognize(url);
+			controller.signal.throwIfAborted();
+			const code = (result?.data?.text || "").replace(/\s+/g, "");
 			if (!code) throw scheduleOperationError(OCR_EMPTY_RESULT, "验证码识别结果为空");
 			console$22("验证码识别完成", void 0, "info");
 			return code;
+		} catch (error) {
+			controller.signal.throwIfAborted();
+			if (worker && error?.name === "AbortError") throw new Error("读取验证码图片时请求中断", { cause: error });
+			if (worker || error?.code === "OCR_ENGINE_UNAVAILABLE") throw error;
+			const failure = scheduleOperationError(OCR_ENGINE_UNAVAILABLE, error?.message || "识别组件加载失败");
+			failure.resourceDetail = error?.resourceDetail;
+			throw failure;
 		} finally {
-			active = false;
+			window.removeEventListener?.("pagehide", onPageHide);
 			if (ownsToast) removeToastHandle(progressToast);
-			if (!worker && workerPromise) workerPromise.then(async (lateWorker) => {
-				try {
-					await lateWorker?.terminate?.();
-				} catch (error) {
-					console$22("迟到 worker 清理失败", error, "warn");
-				}
-			}).catch(() => {});
-			if (worker) try {
-				await worker.terminate();
-			} catch (error) {
-				console$22("worker 清理失败", error, "warn");
-			}
+			worker?.dispose();
 		}
 	}
 	var console$21 = MyConsole("[教务登录]");
@@ -9600,8 +10149,6 @@ self.onmessage = async (e) => {
 			console$21("Jwgl.autoLogin 未开启，跳过自动登录", "", "info");
 			return;
 		}
-		installNotification();
-		toast("info", "自动登录...", 3);
 		if (!requireCredentials("Jwgl")) return;
 		const errorEl = document.querySelector("div#errors.message");
 		if (errorEl) {
@@ -9611,9 +10158,11 @@ self.onmessage = async (e) => {
 				return;
 			}
 		}
-		const recognitionToast = toast("loading", "正在识别验证码，首次使用需下载识别模型，请耐心等待...", 0);
+		const recognitionToast = toast("loading", "正在准备验证码识别…", 0);
+		let recognized = false;
 		try {
 			const verification = await readJwglCaptcha(recognitionToast);
+			recognized = true;
 			const usernameInput = document.getElementsByName("loginForm.name")[0];
 			const passwordInput = document.getElementsByName("loginForm.password")[0];
 			const captchaInput = document.getElementsByName("loginForm.captcha")[0];
@@ -9626,19 +10175,28 @@ self.onmessage = async (e) => {
 			fillInput(passwordInput, getGMValue("Jwgl.password"));
 			fillInput(captchaInput, verification);
 			updateToastHandle(recognitionToast, {
-				type: "success",
-				title: "验证码识别完成，正在登录",
+				type: "info",
+				title: "验证码已识别，正在提交教务登录表单",
 				progress: null,
 				meta: null,
-				duration: 2e3
+				duration: 3e3
 			});
 			submitButton.click();
 			console$21("已触发教务登录提交，等待页面响应", "", "info");
 		} catch (error) {
+			if (error?.name === "AbortError") {
+				removeToastHandle(recognitionToast);
+				return;
+			}
 			console$21("自动填写失败", error, "error");
+			let title = "验证码识别失败，请手动输入后登录";
+			if (error?.code === "OCR_ENGINE_UNAVAILABLE") title = "识别组件加载失败，请手动输入验证码后登录";
+			if (recognized) title = "教务登录表单提交失败，请检查页面后手动登录";
+			if (error?.code === "JWGL_LOGIN_FORM_MISSING") title = "教务登录表单加载不完整，请刷新页面或手动登录";
 			updateToastHandle(recognitionToast, {
 				type: "error",
-				title: "验证码识别失败，请手动输入后登录",
+				title,
+				description: error?.resourceDetail || "",
 				progress: null,
 				meta: null,
 				duration: 5e3
@@ -9677,6 +10235,8 @@ self.onmessage = async (e) => {
 		}
 		if (!await waitOrToast("div.layui-side.layui-bg-black.layuimini-menu-left li.layui-nav-item.menu-li", {
 			timeout: 15e3,
+			timeoutMessage: "教务菜单加载超时，刷新页面后可重新加载自定义菜单",
+			errorMessage: "自定义菜单加载失败，请使用教务系统原有菜单",
 			predicate: (element) => element.textContent.trim().length > 0,
 			level: "warning",
 			duration: 4
@@ -9685,7 +10245,7 @@ self.onmessage = async (e) => {
 			if (jwglCustomMenu.indexOf("全部学期成绩") !== -1) addMenu(1, 4, "personGrade.action?method=historyCourseGrade", "全部学期成绩");
 		} catch (error) {
 			console$19("自定义菜单注入中止，请检查教务菜单结构", error, "warn");
-			toast("warning", error.message || "教务菜单加载超时，已跳过自定义菜单", 4);
+			toast("warning", "无法添加“全部学期成绩”入口，请使用教务系统原有菜单", 4);
 		}
 	}
 	var installations$2 = new WeakMap();
@@ -9723,6 +10283,8 @@ self.onmessage = async (e) => {
 		console$18("进入课表容器页");
 		const iframe = await waitOrToast("#contentListFrame", {
 			timeout: 15e3,
+			timeoutMessage: "课表加载超时，请刷新教务课表页重试",
+			errorMessage: "课表高度无法自动调整，请在原页面查看课表",
 			level: "warning",
 			duration: 4
 		});
@@ -9997,7 +10559,7 @@ self.onmessage = async (e) => {
 		return stableArrayText(left) === stableArrayText(right);
 	}
 	function stableId(input) {
-		let hash = 2166136261;
+		let hash = 0x811c9dc5;
 		const text = String(input || "");
 		for (let index = 0; index < text.length; index++) {
 			hash ^= text.charCodeAt(index);
@@ -10386,17 +10948,12 @@ self.onmessage = async (e) => {
 				timezone: calendarTimezone,
 				timezoneOffset,
 				termStartDate,
-				weekRange: getWeekRange(lessons),
-				dateRange: getDateRange(rawLessons),
-				totalRawLessons: rawLessons.length,
-				totalLessons: lessons.length,
-				totalCourses: merged.courses.length,
-				totalSchedules: merged.courses.reduce((sum, course) => sum + course.schedules.length, 0)
+				totalRawLessons: rawLessons.length
 			},
 			courses: merged.courses,
 			lessons,
-			byDate: buildByDate(lessons),
-			busySlots: buildBusySlots(lessons)
+			byDate: {},
+			busySlots: {}
 		});
 	}
 	function mergeLessonsToCourses(lessons, termStartDate) {
@@ -10640,7 +11197,6 @@ self.onmessage = async (e) => {
 				delete lesson.teacherText;
 			}
 		});
-		const weeks = uniqueNumbers(lessons.map((item) => item.week));
 		return normalize({
 			schemaVersion: "2.0",
 			sourceUrl: "",
@@ -10658,24 +11214,12 @@ self.onmessage = async (e) => {
 				timezone,
 				timezoneOffset,
 				termStartDate: "",
-				weekRange: {
-					start: weeks[0] || null,
-					end: weeks[weeks.length - 1] || null,
-					weeks
-				},
-				dateRange: {
-					start: "",
-					end: ""
-				},
-				totalRawLessons: lessons.length,
-				totalLessons: lessons.length,
-				totalCourses: courses.length,
-				totalSchedules: courses.reduce((sum, course) => sum + course.schedules.length, 0)
+				totalRawLessons: lessons.length
 			},
 			courses,
 			lessons,
 			byDate: {},
-			busySlots: buildBusySlots(lessons)
+			busySlots: {}
 		});
 	}
 	function normalize(input) {
@@ -10821,14 +11365,17 @@ self.onmessage = async (e) => {
 	function buildJwglExcelTables(schedule) {
 		const data = normalize(schedule);
 		const totalWeeks = Number(data.meta?.weekRange?.end) || Math.max(0, ...data.lessons.map((lesson) => Number(lesson.week) || 0));
-		const lessonWeeksBySchedule = new Map();
+		const lessonWeeksByCourse = new Map();
 		data.lessons.forEach((lesson) => {
-			if (!lessonWeeksBySchedule.has(lesson.scheduleId)) lessonWeeksBySchedule.set(lesson.scheduleId, []);
-			lessonWeeksBySchedule.get(lesson.scheduleId).push(Number(lesson.week));
+			if (!lessonWeeksByCourse.has(lesson.courseId)) lessonWeeksByCourse.set(lesson.courseId, new Map());
+			const weeksBySchedule = lessonWeeksByCourse.get(lesson.courseId);
+			if (!weeksBySchedule.has(lesson.scheduleId)) weeksBySchedule.set(lesson.scheduleId, []);
+			weeksBySchedule.get(lesson.scheduleId).push(Number(lesson.week));
 		});
 		const arrangements = data.courses.flatMap((course) => (course.schedules || []).map((item) => {
 			const periods = [...new Set((item.periods || []).map(Number))].filter((period) => Number.isInteger(period) && period >= 1 && period <= 10).sort((left, right) => left - right);
-			const weeks = [...new Set((item.weeks?.length ? item.weeks : lessonWeeksBySchedule.get(item.id) || []).map(Number))].filter((week) => Number.isInteger(week) && week > 0).sort((left, right) => left - right);
+			const weeksBySchedule = lessonWeeksByCourse.get(course.id);
+			const weeks = [...new Set((item.weeks?.length ? item.weeks : weeksBySchedule?.get(item.id) || []).map(Number))].filter((week) => Number.isInteger(week) && week > 0).sort((left, right) => left - right);
 			return {
 				courseName: course.name || "未命名课程",
 				teacherText: item.teacherText || course.teacherText || "未注明教师",
@@ -12076,8 +12623,8 @@ self.onmessage = async (e) => {
 			timeout: 15e3,
 			predicate: (el) => el.textContent.trim().length > 0,
 			level: "error",
-			timeoutMessage: "主页加载超时，请刷新后重试",
-			errorMessage: "主页加载超时，请刷新后重试",
+			timeoutMessage: "WebVPN 主页加载超时，请刷新页面重试",
+			errorMessage: "WebVPN 主页工具加载失败，请刷新页面重试",
 			duration: 4
 		})) return;
 		installVantStyle();
@@ -12156,6 +12703,15 @@ self.onmessage = async (e) => {
 			}
 		} else console$14("未找到卡片组容器 .portal-content__block .el-scrollbar__view，跳过卡片注入", void 0, "warn");
 	}
+	var canCopyText = typeof _GM_setClipboard === "function";
+	async function writeClipboardText(text) {
+		if (!canCopyText) return false;
+		try {
+			return await _GM_setClipboard(text) !== false;
+		} catch {
+			return false;
+		}
+	}
 	var console$13 = MyConsole("[reader.copy]");
 	var installations$1 = new WeakMap();
 	function installReaderCopy(doc = document) {
@@ -12165,16 +12721,14 @@ self.onmessage = async (e) => {
 		const style = doc.createElement("style");
 		style.textContent = "h1.Chapter { user-select: text !important; -webkit-user-select: text !important; }";
 		(doc.head || doc.documentElement).appendChild(style);
-		const copy = (event) => {
+		const copy = async (event) => {
 			if (!event.isTrusted || event.button !== 0) return;
 			const selection = doc.defaultView.getSelection();
 			if (!selection?.rangeCount) return;
 			const text = selection.toString();
 			if (!text.trim()) return;
-			try {
-				_GM_setClipboard?.(text);
-			} catch (error) {
-				console$13("自动复制失败", { name: error?.name }, "warn");
+			if (!await writeClipboardText(text)) {
+				console$13("自动复制失败", void 0, "warn");
 				toast("warning", "自动复制失败，请使用浏览器复制功能", 3);
 			}
 		};
@@ -12188,9 +12742,11 @@ self.onmessage = async (e) => {
 			installations$1.delete(doc);
 		};
 		installations$1.set(doc, cleanup);
-		doc.addEventListener("mouseup", copy, true);
 		doc.defaultView.addEventListener("pagehide", onPageHide);
-		toast("success", "已开启复制，选中文字即可自动复制到剪贴板~", 3);
+		if (canCopyText) {
+			doc.addEventListener("mouseup", copy, true);
+			toast("info", "选中文字后会自动复制到剪贴板", 3);
+		} else toast("warning", "自动复制不可用，请选中文字后手动复制", 4);
 		return cleanup;
 	}
 	function createLibraryReaderRegistration(id, installSlider) {
@@ -12529,13 +13085,54 @@ self.onmessage = async (e) => {
 		return /尔雅/.test(`${detail.course.name || ""} ${detail.room || ""}`);
 	}
 	function getLessonAvailability(data, maps, week, weekday, period) {
-		return classifyScheduleSlot((data.busySlots[`${week}-${weekday}-${period}`] || []).map((id) => maps.lessons.get(id)).filter(Boolean), (lesson) => isOnlineLesson(maps, lesson));
+		const ids = data.busySlots[`${week}-${weekday}-${period}`];
+		if (!ids?.length) return "free";
+		return classifyScheduleSlot(ids.map((id) => maps.lessons.get(id)).filter(Boolean), (lesson) => isOnlineLesson(maps, lesson));
 	}
 	function formatAvailabilityWeeks(freeWeeks, onlineWeeks, totalWeeks) {
 		const parts = [];
 		if (freeWeeks.length) parts.push(`${formatWeeks(freeWeeks, totalWeeks)}完全空闲`);
 		if (onlineWeeks.length) parts.push(`${formatWeeks(onlineWeeks, totalWeeks)}仅有线上课程（可协调）`);
 		return parts.length ? parts.join("\n") : "有课";
+	}
+	function collectPeriodWeeks(data, maps, weekday, period, weeks) {
+		const freeWeeks = [];
+		const onlineWeeks = [];
+		for (const week of weeks) {
+			const status = getLessonAvailability(data, maps, week, weekday, period);
+			if (status === "free") freeWeeks.push(week);
+			else if (status === "online") onlineWeeks.push(week);
+		}
+		return {
+			period,
+			freeWeeks,
+			onlineWeeks
+		};
+	}
+	function formatPeriodWeeks(states, totalWeeks) {
+		const labels = states.map(({ freeWeeks, onlineWeeks }) => formatAvailabilityWeeks(freeWeeks, onlineWeeks, totalWeeks));
+		if (labels.every((label) => label === labels[0])) return labels[0];
+		return states.map((state, index) => `第${state.period}节：${labels[index]}`).join("\n");
+	}
+	function buildMultiScheduleAvailability(data, filename, periodRows, daysOfWeek) {
+		const maps = getMaps(data);
+		const totalWeeks = getTotalWeeks(data);
+		const weeks = Array.from({ length: totalWeeks }, (_, index) => index + 1);
+		const displayName = data.owner?.name || "未命名用户";
+		const entries = {};
+		daysOfWeek.forEach((day, dayIndex) => periodRows.forEach((row, periodIndex) => {
+			const states = row.periods.map((period) => collectPeriodWeeks(data, maps, dayIndex + 1, period, weeks));
+			if (!states.some((state) => state.freeWeeks.length || state.onlineWeeks.length)) return;
+			const label = formatPeriodWeeks(states, totalWeeks).replace(/\n/g, "；");
+			const fullyFree = states.every((state) => state.freeWeeks.length === totalWeeks);
+			const neverBusy = states.every((state) => state.freeWeeks.length + state.onlineWeeks.length === totalWeeks);
+			entries[`${day}:${periodIndex}`] = {
+				key: `${filename}|${day}|${periodIndex}`,
+				text: `${displayName}（${label}）`,
+				status: fullyFree ? "free" : neverBusy ? "online" : "partial"
+			};
+		}));
+		return entries;
 	}
 	function buildPersonalFreeGrid(data, selectedWeek = 0) {
 		const grid = Object.fromEntries(personalPeriodRows.map((row) => [row.key, Object.fromEntries(personalDays.map((day) => [day.number, {
@@ -12550,26 +13147,12 @@ self.onmessage = async (e) => {
 		const totalWeeks = getTotalWeeks(data);
 		const weeks = selectedWeek ? [selectedWeek] : Array.from({ length: totalWeeks }, (_, index) => index + 1);
 		personalPeriodRows.forEach((row) => personalDays.forEach((day) => {
-			const periodStates = row.periods.map((period) => {
-				const states = weeks.map((week) => ({
-					week,
-					status: getLessonAvailability(data, maps, week, day.number, period)
-				}));
-				return {
-					period,
-					freeWeeks: states.filter((item) => item.status === "free").map((item) => item.week),
-					onlineWeeks: states.filter((item) => item.status === "online").map((item) => item.week)
-				};
-			});
+			const periodStates = row.periods.map((period) => collectPeriodWeeks(data, maps, day.number, period, weeks));
 			let text;
 			if (selectedWeek) {
 				const labels = periodStates.map((state) => state.freeWeeks.length ? "完全空闲" : state.onlineWeeks.length ? "仅有线上课程（可协调）" : "有课");
 				text = labels.every((label) => label === labels[0]) ? labels[0] : periodStates.map((state, index) => `第${state.period}节${labels[index]}`).join("\n");
-			} else {
-				const signatures = periodStates.map((state) => `${state.freeWeeks.join(",")}|${state.onlineWeeks.join(",")}`);
-				if (signatures.every((value) => value === signatures[0])) text = formatAvailabilityWeeks(periodStates[0].freeWeeks, periodStates[0].onlineWeeks, totalWeeks);
-				else text = periodStates.map((state) => `第${state.period}节：${formatAvailabilityWeeks(state.freeWeeks, state.onlineWeeks, totalWeeks)}`).join("\n");
-			}
+			} else text = formatPeriodWeeks(periodStates, totalWeeks);
 			const hasOnline = periodStates.some((state) => state.onlineWeeks.length);
 			grid[row.key][day.number] = {
 				isFree: periodStates.some((state) => state.freeWeeks.length || state.onlineWeeks.length),
@@ -13309,8 +13892,14 @@ self.onmessage = async (e) => {
 		__name: "ToolsApp",
 		setup(__props) {
 			const console = MyConsole("[小工具]");
-			const setClipboard = _GM_setClipboard;
 			const pageWindow = _unsafeWindow ?? window;
+			const copyText = async (text, success, failure) => {
+				if (await writeClipboardText(text)) {
+					toast("success", success, 3);
+					return;
+				}
+				toast("warning", failure, 5);
+			};
 			const active = (0, vue.ref)(0);
 			const onClickLeft = () => {
 				closeCurrentTab();
@@ -13412,8 +14001,7 @@ self.onmessage = async (e) => {
 			const teacherClick = (teacher) => {
 				const number = String(teacher?.number || "");
 				if (!number) return;
-				setClipboard?.(number);
-				toast("success", "工号已复制");
+				return copyText(number, "工号已复制", "无法复制工号，请选中工号后手动复制");
 			};
 			const scheduleManagerPeriodRows = [
 				{
@@ -13448,7 +14036,7 @@ self.onmessage = async (e) => {
 				}
 			];
 			const personalLink = (0, vue.ref)("");
-			const personalSchedule = (0, vue.ref)(null);
+			const personalSchedule = (0, vue.shallowRef)(null);
 			const personalSource = (0, vue.ref)("");
 			const personalLoading = (0, vue.ref)(false);
 			const personalError = (0, vue.ref)("");
@@ -13507,8 +14095,7 @@ self.onmessage = async (e) => {
 				const isPrivate = type === "private";
 				const value = isPrivate ? scheduleKeyPair.value?.privateKey : scheduleKeyPair.value?.publicKey;
 				if (!value) return;
-				setClipboard?.(value);
-				toast("success", isPrivate ? "解密密钥已复制，请勿发送给他人" : "加密密钥已复制，可以发给他人", 3);
+				return copyText(value, isPrivate ? "解密密钥已复制，请妥善保管" : "加密密钥已复制，可以发给他人", isPrivate ? "复制失败，请先显示解密密钥，再手动复制" : "复制失败，请选中加密密钥后手动复制");
 			};
 			const resizePersonalTabs = () => (0, vue.nextTick)(() => {
 				personalTabsRef.value?.resize();
@@ -13535,7 +14122,7 @@ self.onmessage = async (e) => {
 			});
 			const canViewMySchedule = (0, vue.computed)(() => personalSource.value !== "personal");
 			const setPersonalSchedule = (data, source, url = "") => {
-				personalSchedule.value = normalize(data);
+				personalSchedule.value = data;
 				personalSource.value = source;
 				personalError.value = "";
 				selectedCourseWeek.value = 0;
@@ -13672,10 +14259,6 @@ self.onmessage = async (e) => {
 				try {
 					const file = fileInfo.file;
 					if (!file || !file.name.toLowerCase().endsWith(".json")) throw new Error("请选择 JSON 课表文件");
-					if (personalSource.value === "upload") {
-						personalSchedule.value = null;
-						personalSource.value = "";
-					}
 					if (file.size > 7340032) throw new Error("课表文件不能超过 7 MB");
 					console("开始解析上传文件", {
 						requestVersion,
@@ -13705,7 +14288,7 @@ self.onmessage = async (e) => {
 						requestVersion,
 						error
 					}, "error");
-					toast("error", personalError.value, 4);
+					toast("error", "课表文件读取失败", 5, { description: personalSchedule.value ? `原课表仍在显示。${personalError.value}` : personalError.value });
 				} finally {
 					if (requestVersion === personalRequestVersion) personalLoading.value = false;
 				}
@@ -13885,7 +14468,7 @@ self.onmessage = async (e) => {
 						"personal-free": personalFreeCapture.value
 					}[personalTab.value];
 					if (!target) {
-						toast("warning", "当前页面尚未完成渲染", 2);
+						toast("warning", "课表尚未显示，请稍候再导出", 3);
 						return;
 					}
 					console("开始导出", { tab: personalTab.value }, "info");
@@ -13938,18 +14521,22 @@ self.onmessage = async (e) => {
 					weekly: []
 				};
 				const totalWeeks = getTotalWeeks(data);
-				const weekly = Array.from({ length: totalWeeks }, (_, index) => {
-					const week = index + 1;
-					return {
-						week,
-						hours: data.lessons.filter((lesson) => lesson.week === week).reduce((sum, lesson) => sum + lesson.periods.length, 0)
-					};
+				const weekly = Array.from({ length: totalWeeks }, (_, index) => ({
+					week: index + 1,
+					hours: 0
+				}));
+				let totalHours = 0;
+				data.lessons.forEach((lesson) => {
+					const hours = lesson.periods.length;
+					totalHours += hours;
+					const week = weekly[lesson.week - 1];
+					if (week) week.hours += hours;
 				});
 				const maxHours = Math.max(1, ...weekly.map((item) => item.hours));
 				weekly.forEach((item) => item.percent = Math.max(2, Math.round(item.hours / maxHours * 100)));
 				return {
 					totalCourses: data.courses.length,
-					totalHours: data.lessons.reduce((sum, lesson) => sum + lesson.periods.length, 0),
+					totalHours,
 					totalLessons: data.lessons.length,
 					totalWeeks,
 					weekly
@@ -13958,7 +14545,7 @@ self.onmessage = async (e) => {
 			const personalFreeGrid = (0, vue.computed)(() => {
 				return buildPersonalFreeGrid(personalSchedule.value, Number(selectedFreeWeek.value));
 			});
-			const uploadedFiles = (0, vue.reactive)({});
+			const uploadedFiles = (0, vue.shallowReactive)({});
 			const daysOfWeek = [
 				"周一",
 				"周二",
@@ -13972,73 +14559,25 @@ self.onmessage = async (e) => {
 			const showExportMenu = (0, vue.ref)(false);
 			const multiEmptyTable = (0, vue.ref)(null);
 			const multiScheduleLoading = (0, vue.ref)(false);
+			let removedFilesDuringImport = null;
 			const fileList = (0, vue.computed)(() => Object.keys(uploadedFiles).map((filename) => ({
 				filename,
-				name: filename.replace(".json", ""),
-				...uploadedFiles[filename]
+				name: filename.replace(/\.json$/i, "")
 			})));
-			const allFilesSchedule = (0, vue.computed)(() => {
-				const result = Object.fromEntries(daysOfWeek.map((day) => [day, Object.fromEntries(classPeriods.map((period, index) => [index, []]))]));
-				Object.keys(uploadedFiles).forEach((filename) => {
-					const data = uploadedFiles[filename]?.content;
-					if (!data) return;
-					const maps = getMaps(data);
-					const totalWeeks = getTotalWeeks(data);
-					const weeks = Array.from({ length: totalWeeks }, (_, index) => index + 1);
-					const displayName = data.owner?.name || "未命名用户";
-					daysOfWeek.forEach((cnDay, index) => {
-						scheduleManagerPeriodRows.forEach((row, periodIndex) => {
-							const states = row.periods.map((period) => {
-								const availability = weeks.map((week) => ({
-									week,
-									status: getLessonAvailability(data, maps, week, index + 1, period)
-								}));
-								return {
-									period,
-									freeWeeks: availability.filter((item) => item.status === "free").map((item) => item.week),
-									onlineWeeks: availability.filter((item) => item.status === "online").map((item) => item.week)
-								};
-							});
-							if (!states.some((state) => state.freeWeeks.length || state.onlineWeeks.length)) return;
-							const sameAvailability = states.every((state) => state.freeWeeks.join(",") === states[0].freeWeeks.join(",") && state.onlineWeeks.join(",") === states[0].onlineWeeks.join(","));
-							let label = displayName;
-							if (sameAvailability) label += `（${formatAvailabilityWeeks(states[0].freeWeeks, states[0].onlineWeeks, totalWeeks).replace(/\n/g, "；")}）`;
-							else label += `（${states.map((state) => `第${state.period}节：${formatAvailabilityWeeks(state.freeWeeks, state.onlineWeeks, totalWeeks).replace(/\n/g, "；")}`).join("；")}）`;
-							const fullyFree = totalWeeks > 0 && states.every((state) => state.freeWeeks.length === totalWeeks);
-							const neverBusy = totalWeeks > 0 && states.every((state) => state.freeWeeks.length + state.onlineWeeks.length === totalWeeks);
-							result[cnDay][periodIndex].push({
-								key: `${filename}|${cnDay}|${periodIndex}`,
-								text: label,
-								status: fullyFree ? "free" : neverBusy ? "online" : "partial"
-							});
-						});
-					});
-				});
-				return result;
-			});
-			const multiAvailabilitySummary = (0, vue.computed)(() => {
-				const result = Object.fromEntries(daysOfWeek.map((day) => [day, Object.fromEntries(classPeriods.map((period, index) => [index, {
-					status: "empty",
-					text: "尚未添加课表"
-				}]))]));
-				const people = Object.values(uploadedFiles).map((file) => file?.content).filter(Boolean).map((data) => ({
-					data,
-					maps: getMaps(data),
-					totalWeeks: getTotalWeeks(data)
-				}));
-				if (!people.length) return result;
-				daysOfWeek.forEach((day, dayIndex) => scheduleManagerPeriodRows.forEach((row, periodIndex) => {
-					const states = people.map(({ data, maps, totalWeeks }) => {
-						if (totalWeeks <= 0) return "busy";
-						const availability = Array.from({ length: totalWeeks }, (_, index) => index + 1).flatMap((week) => row.periods.map((period) => getLessonAvailability(data, maps, week, dayIndex + 1, period)));
-						if (availability.every((status) => status === "free")) return "free";
-						if (availability.every((status) => status !== "busy")) return "online";
-						if (availability.some((status) => status !== "busy")) return "partial";
-						return "busy";
-					});
-					result[day][periodIndex] = summarizePeopleAvailability(states);
-				}));
-				return result;
+			const multiSchedule = (0, vue.computed)(() => {
+				const people = Object.values(uploadedFiles);
+				return Object.fromEntries(daysOfWeek.map((day) => [day, classPeriods.map((_, index) => {
+					const key = `${day}:${index}`;
+					const items = [];
+					return {
+						items,
+						summary: summarizePeopleAvailability(people.map((entries) => {
+							const item = entries[key];
+							if (item) items.push(item);
+							return item?.status ?? "busy";
+						}))
+					};
+				})]));
 			});
 			const triggerFileInput = () => {
 				if (multiScheduleLoading.value) return;
@@ -14054,47 +14593,61 @@ self.onmessage = async (e) => {
 				if (!files?.length) return;
 				if (multiScheduleLoading.value) return;
 				multiScheduleLoading.value = true;
+				removedFilesDuringImport = new Set();
 				const declinedKeyIds = new Set();
-				let successCount = 0;
+				const parsedFiles = new Map();
+				const failures = [];
 				try {
 					for (const file of files) {
 						if (!file.name.toLowerCase().endsWith(".json")) {
-							toast("error", "请只上传JSON文件", 3);
+							failures.push(`${file.name}：只支持 JSON 文件`);
 							continue;
 						}
-						delete uploadedFiles[file.name];
 						if (file.size > 7340032) {
-							toast("error", `文件 "${file.name}" 超过 7 MB`, 3);
+							failures.push(`${file.name}：文件超过 7 MB`);
 							continue;
 						}
-						if (await readFile(file, declinedKeyIds)) successCount++;
+						const { entry, error } = await readFile(file, declinedKeyIds);
+						if (entry) {
+							parsedFiles.delete(file.name);
+							parsedFiles.set(file.name, entry);
+						} else failures.push(`${file.name}：${error}`);
 					}
-					if (successCount) toast("success", `已成功读取 ${successCount} 个课表文件`, 3);
+					for (const filename of removedFilesDuringImport) parsedFiles.delete(filename);
+					parsedFiles.forEach((entry, filename) => {
+						delete uploadedFiles[filename];
+						uploadedFiles[filename] = entry;
+					});
+					const successCount = parsedFiles.size;
+					if (failures.length) {
+						const title = successCount ? `已导入 ${successCount} 份课表，${failures.length} 个文件未导入` : `${failures.length} 个课表文件导入失败`;
+						toast(successCount ? "warning" : "error", title, 6, { description: failures.slice(0, 3).join("。") });
+					} else if (successCount) toast("success", `已导入 ${successCount} 份课表`, 3);
 				} finally {
+					removedFilesDuringImport = null;
 					multiScheduleLoading.value = false;
 				}
 			};
 			const readFile = async (file, declinedKeyIds) => {
 				try {
-					const jsonContent = await parseScheduleFileContent(await file.text(), {
-						filename: file.name,
-						keyCache: importedSchedulePrivateKeys,
-						declinedKeyIds
-					});
-					uploadedFiles[file.name] = {
-						content: jsonContent,
-						size: file.size,
-						type: file.type,
-						lastModified: file.lastModified
+					return {
+						entry: buildMultiScheduleAvailability(await parseScheduleFileContent(await file.text(), {
+							filename: file.name,
+							keyCache: importedSchedulePrivateKeys,
+							declinedKeyIds
+						}), file.name, scheduleManagerPeriodRows, daysOfWeek),
+						error: ""
 					};
-					return true;
 				} catch (error) {
-					toast("error", `文件 "${file.name}" 已跳过：${error.message || "格式错误"}`, 4);
-					return false;
+					return {
+						entry: null,
+						error: error.message || "文件格式错误"
+					};
 				}
 			};
 			const removeFile = (filename, event) => {
 				event.stopPropagation();
+				removedFilesDuringImport?.add(filename);
 				delete uploadedFiles[filename];
 			};
 			const toggleExportMenu = () => {
@@ -14118,7 +14671,7 @@ self.onmessage = async (e) => {
 			});
 			const exportToExcel = () => {
 				if (!fileList.value.length) {
-					toast("error", "请先上传文件", 3);
+					toast("info", "请先添加成员课表", 3);
 					return;
 				}
 				try {
@@ -14126,10 +14679,8 @@ self.onmessage = async (e) => {
 					classPeriods.forEach((period, periodIndex) => {
 						const row = [period];
 						daysOfWeek.forEach((day) => {
-							const items = allFilesSchedule.value[day]?.[periodIndex] || [];
-							const summary = multiAvailabilitySummary.value[day][periodIndex].text;
-							const cellData = items.length ? [...items.map((item) => item.text), summary].join("\n") : summary;
-							row.push(cellData);
+							const { items, summary } = multiSchedule.value[day][periodIndex];
+							row.push([...items.map((item) => item.text), summary.text].join("\n"));
 						});
 						wsData.push(row);
 					});
@@ -14154,7 +14705,7 @@ self.onmessage = async (e) => {
 			};
 			const exportToImage = async () => {
 				if (!fileList.value.length) {
-					toast("error", "请先上传文件", 3);
+					toast("info", "请先添加成员课表", 3);
 					return;
 				}
 				if (multiScheduleLoading.value) return;
@@ -14583,15 +15134,15 @@ self.onmessage = async (e) => {
 												return (0, vue.createElementVNode)("td", {
 													key: day,
 													class: "schedule-cell"
-												}, [allFilesSchedule.value[day] && allFilesSchedule.value[day][index].length > 0 ? ((0, vue.openBlock)(), (0, vue.createElementBlock)("div", _hoisted_50, [((0, vue.openBlock)(true), (0, vue.createElementBlock)(vue.Fragment, null, (0, vue.renderList)(allFilesSchedule.value[day][index], (item, i) => {
+												}, [multiSchedule.value[day][index].items.length ? ((0, vue.openBlock)(), (0, vue.createElementBlock)("div", _hoisted_50, [((0, vue.openBlock)(true), (0, vue.createElementBlock)(vue.Fragment, null, (0, vue.renderList)(multiSchedule.value[day][index].items, (item) => {
 													return (0, vue.openBlock)(), (0, vue.createElementBlock)("div", {
-														key: item.key || i,
+														key: item.key,
 														class: (0, vue.normalizeClass)(["file-item-display", {
 															"file-item-all-free": item.status === "free",
 															"file-item-online-only": item.status === "online"
 														}])
 													}, (0, vue.toDisplayString)(item.text), 3);
-												}), 128)), (0, vue.createElementVNode)("div", { class: (0, vue.normalizeClass)(["availability-summary", "status-" + multiAvailabilitySummary.value[day][index].status]) }, (0, vue.toDisplayString)(multiAvailabilitySummary.value[day][index].text), 3)])) : ((0, vue.openBlock)(), (0, vue.createElementBlock)("div", _hoisted_51, (0, vue.toDisplayString)(multiAvailabilitySummary.value[day][index].text), 1))]);
+												}), 128)), (0, vue.createElementVNode)("div", { class: (0, vue.normalizeClass)(["availability-summary", "status-" + multiSchedule.value[day][index].summary.status]) }, (0, vue.toDisplayString)(multiSchedule.value[day][index].summary.text), 3)])) : ((0, vue.openBlock)(), (0, vue.createElementBlock)("div", _hoisted_51, (0, vue.toDisplayString)(multiSchedule.value[day][index].summary.text), 1))]);
 											}), 64))]);
 										}), 128))])
 									], 512)])])])]),
@@ -14674,24 +15225,52 @@ self.onmessage = async (e) => {
 		}
 	};
 	var console$10 = MyConsole("[webvpn.tools]");
-	function openWarmupTab(openInTab, url) {
-		if (typeof openInTab !== "function" || !url) return;
+	var WARMUP_MS = 5e3;
+	async function openWarmupTab(openInTab, url) {
+		if (typeof openInTab !== "function" || !url) return null;
 		try {
-			const tab = openInTab(url, { active: false });
-			if (typeof tab?.close === "function") setTimeout(() => {
+			const tab = await openInTab(url, { active: false });
+			if (typeof tab?.close !== "function") return null;
+			const closesAt = performance.now() + WARMUP_MS;
+			setTimeout(async () => {
 				try {
-					tab.close();
+					await tab.close();
 				} catch (error) {
 					console$10("后台预热标签页关闭失败", error, "warn");
 				}
-			}, 5e3);
+			}, WARMUP_MS);
+			return closesAt;
 		} catch (error) {
 			console$10("后台预热标签页打开失败", error, "warn");
+			return null;
 		}
 	}
+	function showWarmupProgress(handle, closesAt) {
+		let timer;
+		function dismiss() {
+			clearTimeout(timer);
+			window.removeEventListener("pagehide", dismiss);
+			removeToastHandle(handle);
+		}
+		function tick(options) {
+			const remaining = Math.max(0, Math.ceil(closesAt - performance.now()));
+			updateToastHandle(handle, {
+				...options,
+				progress: 1 - remaining / WARMUP_MS,
+				meta: remaining ? `剩余 ${Math.ceil(remaining / 1e3)} 秒` : null
+			});
+			timer = remaining ? setTimeout(tick, Math.min(250, remaining)) : setTimeout(dismiss, 300);
+		}
+		window.addEventListener("pagehide", dismiss);
+		tick({
+			type: "info",
+			title: "请稍候再查看课表信息",
+			description: "信息门户和学工系统已在后台打开，倒计时结束后自动关闭。",
+			duration: 0
+		});
+	}
 	async function register$5() {
-		openWarmupTab(_GM_openInTab, buildWebVpnUrl("https://portal.nxu.edu.cn/index.html"));
-		openWarmupTab(_GM_openInTab, buildWebVpnUrl("https://xsfw.nxu.edu.cn/xsfw/sys/jbxxapp/*default/index.do#/wdxx"));
+		const warmups = [openWarmupTab(_GM_openInTab, buildWebVpnUrl("https://portal.nxu.edu.cn/index.html")), openWarmupTab(_GM_openInTab, buildWebVpnUrl("https://xsfw.nxu.edu.cn/xsfw/sys/jbxxapp/*default/index.do#/wdxx"))];
 		const { deployToast } = mountAppPage({
 			id: "tools",
 			title: "小工具 - H"
@@ -14701,12 +15280,15 @@ self.onmessage = async (e) => {
 			root: _sfc_main,
 			id: "tools"
 		});
-		updateToastHandle(deployToast, {
-			type: "success",
-			title: "小工具部署完毕",
-			duration: 2e3
+		const [portalClosesAt, studentClosesAt] = await Promise.all(warmups);
+		const sites = [!portalClosesAt && "信息门户", !studentClosesAt && "学工系统"].filter(Boolean);
+		if (sites.length) updateToastHandle(deployToast, {
+			type: "warning",
+			title: `未能确认${sites.join("和")}已打开`,
+			description: "如无法获取课表，请先登录相应系统再重试。",
+			duration: 6e3
 		});
-		toast("info", "由于获取课表信息需要，我们正在后台打开信息门户和学工系统页面，请稍后再打开\"课表信息\"页面，以免获取信息失败", 6);
+		else showWarmupProgress(deployToast, Math.max(portalClosesAt, studentClosesAt));
 		console$10("小工具页部署完毕");
 	}
 	var console$9 = MyConsole("[sysaq.login]");
@@ -14717,7 +15299,7 @@ self.onmessage = async (e) => {
 			console$9("未找到“点击登录”按钮，停止自动跳转，请手动登录", "", "warn");
 			return;
 		}
-		toast("success", "自动登录…", 3);
+		toast("info", "正在前往实验室安全教育平台登录页…", 3);
 		console$9("识别到\"点击登录\"按钮，自动跳转认证页");
 		const url = new URL(window.location.href);
 		url.pathname = url.pathname.replace(/\/$/, "") + "/login";
@@ -14732,7 +15314,7 @@ self.onmessage = async (e) => {
 			console$8("未找到“统一身份认证登录”链接，停止自动认证，请手动登录", "", "warn");
 			return;
 		}
-		toast("success", "自动登录…", 3);
+		toast("info", "正在前往统一身份认证页…", 3);
 		console$8("识别到\"统一身份认证登录\"链接，自动点击");
 		simulateClick(button);
 	}
@@ -14743,118 +15325,6 @@ self.onmessage = async (e) => {
 		const message = "评教自动填写功能暂未实现，请手动完成当前页面操作。";
 		if (toast) toast("info", message, 5);
 		else window.alert(message);
-	}
-	async function withAbort(promise, signal) {
-		let abort;
-		const interrupted = new Promise((_, reject) => {
-			abort = () => reject(signal.reason);
-			signal.addEventListener("abort", abort, { once: true });
-			if (signal.aborted) abort();
-		});
-		try {
-			return await Promise.race([promise, interrupted]);
-		} finally {
-			signal.removeEventListener("abort", abort);
-		}
-	}
-	var LOCAL_OCR_ASSETS = Object.freeze({
-		worker: {
-			url: "https://unpkg.com/tesseract.js@7.0.0/dist/worker.min.js",
-			sha384: "iUyp1FxLBc4DYaSwxT1/G6elMdSh3vvQffNSmMiySoXDpk2XfS9ZcM4RjPSiqiw3"
-		},
-		core: {
-			url: "https://unpkg.com/tesseract.js-core@7.0.0/tesseract-core-lstm.wasm.js",
-			sha384: "ljppwjVnA7rpAU/v9enQiR6pXDStaEAYw9I+7ddiEynJcmDNnjHCmcvizBeO3cSA"
-		},
-		language: {
-			url: "https://unpkg.com/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz",
-			sha384: "JI+fraGAoc5GBGIliuqzHRnP1nJyrukg5ggNSBv/TO+YOVj+6Te6XXQOx7ia10xq"
-		}
-	});
-	async function fetchOcrAsset({ url, sha384 }, signal) {
-		signal.throwIfAborted();
-		if (typeof _GM?.xmlHttpRequest !== "function") throw new Error("OCR 资源下载 API 不可用");
-		const request = _GM.xmlHttpRequest({
-			method: "GET",
-			url,
-			responseType: "arraybuffer",
-			anonymous: true,
-			timeout: 6e4
-		});
-		const abort = () => request.abort?.();
-		signal.addEventListener("abort", abort, { once: true });
-		try {
-			const response = await withAbort(request, signal);
-			signal.throwIfAborted();
-			const bytes = response.response;
-			if (response.status !== 200 || Object.prototype.toString.call(bytes) !== "[object ArrayBuffer]" || !bytes.byteLength) throw new Error("OCR 资源下载失败");
-			const digest = await crypto.subtle.digest("SHA-384", bytes);
-			signal.throwIfAborted();
-			if (btoa(String.fromCharCode(...new Uint8Array(digest))) !== sha384) throw new Error("OCR 资源完整性校验失败");
-			return bytes;
-		} finally {
-			signal.removeEventListener("abort", abort);
-		}
-	}
-	async function createLocalOcrWorker(signal, { page = _unsafeWindow ?? window, loadAsset = fetchOcrAsset, createWorker = createOcrWorker, logger } = {}) {
-		const controller = new AbortController();
-		const cancel = () => controller.abort(signal.reason);
-		signal.addEventListener("abort", cancel, { once: true });
-		if (signal.aborted) cancel();
-		let timer = setTimeout(() => controller.abort(new Error("OCR 初始化超时")), 9e4);
-		const urls = [];
-		let worker;
-		let pendingWorker;
-		let disposed = false;
-		const terminate = (value) => Promise.resolve().then(() => value?.terminate()).catch(() => {});
-		const dispose = () => {
-			if (disposed) return;
-			disposed = true;
-			clearTimeout(timer);
-			signal.removeEventListener("abort", cancel);
-			controller.signal.removeEventListener("abort", dispose);
-			if (worker) terminate(worker);
-			else if (pendingWorker) pendingWorker.then(terminate, () => {});
-			for (const url of urls) page.URL.revokeObjectURL(url);
-		};
-		controller.signal.addEventListener("abort", dispose, { once: true });
-		try {
-			const assets = await Promise.all(Object.values(LOCAL_OCR_ASSETS).map((asset) => loadAsset(asset, controller.signal)));
-			controller.signal.throwIfAborted();
-			for (const [index, bytes] of assets.entries()) urls.push(page.URL.createObjectURL(new page.Blob([bytes], { type: index === 2 ? "application/octet-stream" : "text/javascript" })));
-			pendingWorker = createWorker("eng", 1, {
-				workerPath: urls[0],
-				workerBlobURL: false,
-				corePath: `${urls[1]}#.js`,
-				langPath: `${urls[2]}#`,
-				cacheMethod: "none",
-				logger: (message) => {
-					if (!disposed && !controller.signal.aborted) logger?.(message);
-				}
-			});
-			worker = await withAbort(pendingWorker, controller.signal);
-			await withAbort(worker.setParameters({
-				tessedit_char_whitelist: "0123456789",
-				tessedit_pageseg_mode: "7"
-			}), controller.signal);
-			clearTimeout(timer);
-			return {
-				async recognize(image) {
-					controller.signal.throwIfAborted();
-					timer = setTimeout(() => controller.abort(new Error("验证码识别超时")), 3e4);
-					try {
-						return await withAbort(worker.recognize(image), controller.signal);
-					} finally {
-						clearTimeout(timer);
-					}
-				},
-				dispose
-			};
-		} catch (error) {
-			controller.abort(error);
-			dispose();
-			throw error;
-		}
 	}
 	function attachmentName(response) {
 		const disposition = response.headers.get("content-disposition") || "";
@@ -14999,18 +15469,21 @@ self.onmessage = async (e) => {
 		button.addEventListener("click", intercept, true);
 		page.addEventListener("pagehide", stop, { once: true });
 		try {
-			report("正在加载验证码识别组件…");
-			worker = await createWorker(signal, { logger: ({ status, progress }) => {
-				if (signal.aborted || !OCR_STATUS_LABELS[status]) return;
-				const value = Number(progress);
-				if (Number.isFinite(value)) report(OCR_STATUS_LABELS[status], "info", Math.min(1, Math.max(0, value)));
-			} });
+			let recognitionTitle;
+			report("正在准备验证码识别…");
+			worker = await createWorker(signal, createOcrProgress(({ title, meta, progress }) => {
+				if (!signal.aborted) report(title, "info", progress, meta);
+			}, () => recognitionTitle));
 			for (let attempt = 0; attempt < 3; attempt++) {
 				signal.throwIfAborted();
-				if (attempt) image.src = new URL(`${IMAGE_PATH}?randnum=${Date.now()}`, url).href;
+				if (attempt) {
+					report("正在刷新验证码图片…");
+					image.src = new URL(`${IMAGE_PATH}?randnum=${Date.now()}`, url).href;
+				} else report("正在加载验证码图片…");
 				await waitForImage(image, signal);
 				const source = image.src;
-				report(`正在识别验证码（${attempt + 1}/3）…`);
+				recognitionTitle = `正在识别验证码（${attempt + 1}/3）`;
+				report(recognitionTitle);
 				const result = await withAbort(worker.recognize(snapshot(doc, image)), signal);
 				signal.throwIfAborted();
 				if (!input.isConnected || !button.isConnected || !image.isConnected || image.src !== source || input.value.trim()) return "manual";
@@ -15073,19 +15546,21 @@ self.onmessage = async (e) => {
 		installNotification();
 		let progressToast = null;
 		let active = true;
+		let lastProgressMessage = "";
 		const clearProgress = () => {
 			if (progressToast) removeToastHandle(progressToast);
 			progressToast = null;
 		};
-		const finishProgress = (type, message, duration) => {
+		const finishProgress = (type, message, duration, description = "") => {
 			if (progressToast) updateToastHandle(progressToast, {
 				type,
 				title: message,
+				description,
 				progress: null,
 				meta: null,
 				duration
 			});
-			else toast(type, message, duration / 1e3);
+			else toast(type, message, duration / 1e3, { description });
 			progressToast = null;
 		};
 		const onPageHide = () => {
@@ -15096,28 +15571,30 @@ self.onmessage = async (e) => {
 		window.addEventListener("pagehide", onPageHide, { once: true });
 		task = autoDownloadAttachment({
 			autoClose: getGMValue("TuanWei.autoDownloadClose") === true,
-			report: (message, type = "info", progress) => {
+			report: (message, type = "info", progress, meta) => {
 				if (!active) return;
-				console$6(message, "", "info");
+				if (message !== lastProgressMessage) console$6(message, "", "info");
+				lastProgressMessage = message;
 				if (type === "success") finishProgress("success", message, 3e3);
 				else {
 					if (!progressToast) progressToast = toast("loading", message, 0);
 					updateToastHandle(progressToast, {
 						title: message,
 						progress: progress ?? null,
-						meta: progress === void 0 ? null : `${Math.round(progress * 100)}%`
+						meta: meta ?? (Number.isFinite(progress) ? `${Math.round(progress * 100)}%` : null)
 					});
 				}
 			}
 		}).then((result) => {
 			if (active && result === "manual") {
 				console$6("已停止自动下载，请手动完成", "", "info");
-				finishProgress("info", "已停止自动下载，请手动完成", 4e3);
+				finishProgress("info", "自动下载已停止，请在页面上继续下载", 4e3);
 			}
 		}).catch((error) => {
 			if (!active) return;
 			console$6("自动下载异常终止，页面已保留，可手动下载", error, "error");
-			finishProgress("error", `${error?.message || "自动下载失败"}；页面已保留，可手动下载。`, 6e3);
+			const reason = error?.resourceDetail || error?.message;
+			finishProgress("error", "附件自动下载失败，请手动下载", 6e3, reason);
 		}).finally(() => {
 			clearProgress();
 			window.removeEventListener("pagehide", onPageHide);
@@ -15137,12 +15614,13 @@ self.onmessage = async (e) => {
 		let navigating = false;
 		let rerunRequested = false;
 		const fireCallbacks = () => {
+			navigateCallbacks.forEach((callback) => callback.cancelPending?.());
 			if (navigating) {
 				rerunRequested = true;
 				return;
 			}
 			navigating = true;
-			const tasks = [...navigateCallbacks].map((cb) => Promise.resolve().then(() => cb()).catch((error) => console$5("onNavigate 回调抛错", error, "warn")));
+			const tasks = [...navigateCallbacks].map((callback) => Promise.resolve().then(() => callback()).catch((error) => console$5("onNavigate 回调抛错", error, "warn")));
 			Promise.all(tasks).finally(() => {
 				navigating = false;
 				if (rerunRequested) {
@@ -15281,24 +15759,46 @@ self.onmessage = async (e) => {
 	}
 	var console$4 = MyConsole("[portal.hall]");
 	var inflightPortalInject = null;
-	async function injectPortalHall() {
-		if (inflightPortalInject) return inflightPortalInject;
-		inflightPortalInject = (async () => {
-			const iframe = await waitOrToast("iframe#template-container", {
-				timeout: 15e3,
-				predicate: (element) => Boolean(element.contentWindow?.document),
-				level: "error",
-				duration: 4
+	var activePortalNavigation = null;
+	async function injectPortalHall({ signal, isCurrent = () => true } = {}) {
+		if (inflightPortalInject) {
+			if (inflightPortalInject.signal === signal) return inflightPortalInject.promise;
+			await inflightPortalInject.promise.catch(() => {});
+			if (signal?.aborted || !isCurrent()) return;
+			return injectPortalHall({
+				signal,
+				isCurrent
 			});
-			if (!iframe) return;
-			const mainIframe = iframe.contentWindow;
+		}
+		const promise = (async () => {
 			const startedAt = Date.now();
-			while (Date.now() - startedAt <= 15e3) {
-				if (mainIframe.document.querySelector("div.city_sort")?.querySelector("div.sortItem")) break;
+			let listStartedAt;
+			let iframe;
+			let iframeDocument;
+			let list;
+			let listFirst;
+			while (Date.now() - (listStartedAt ?? startedAt) <= 15e3) {
+				if (signal?.aborted || !isCurrent()) return;
+				iframe = document.querySelector("iframe#template-container");
+				iframeDocument = iframe?.contentDocument;
+				if (iframeDocument) {
+					listStartedAt ??= Date.now();
+					list = iframeDocument.querySelector("div.city_sort");
+					listFirst = list?.querySelector("div.sortItem");
+					if (listFirst) break;
+				}
 				await WaitTime(200, 0, false);
 			}
-			const list = mainIframe.document.querySelector("div.city_sort");
-			if (!list?.querySelector("div.sortItem")) {
+			if (signal?.aborted || !isCurrent()) return;
+			if (!iframe || !iframeDocument) {
+				console$4("门户 iframe 加载超时，停止卡片注入", {
+					selector: "iframe#template-container",
+					timeoutMs: 15e3
+				}, "error");
+				toast("error", "门户页面加载超时，请稍后重试", 4);
+				return;
+			}
+			if (!listFirst) {
 				console$4("门户分类加载超时，停止卡片注入", {
 					selector: "div.city_sort div.sortItem",
 					timeoutMs: 15e3
@@ -15306,7 +15806,8 @@ self.onmessage = async (e) => {
 				toast("warning", "门户分类加载超时，已跳过自定义卡片", 4);
 				return;
 			}
-			const listFirst = list.querySelector("div.sortItem");
+			if (document.querySelector("iframe#template-container") !== iframe || iframe.contentDocument !== iframeDocument) return;
+			const mainIframe = iframe.contentWindow;
 			const dataVValue = Array.from(list.attributes).find((attr) => attr.name.startsWith("data-v-"))?.name || "";
 			const generateDiv = ({ title, id, items }) => {
 				const liList = items.map((item, index) => {
@@ -15335,7 +15836,7 @@ self.onmessage = async (e) => {
                     ${liList.join("\n")}
                 </ul>
             </div>`;
-				const div = mainIframe.document.createElement("div");
+				const div = iframeDocument.createElement("div");
 				div.className = "sortItem";
 				div.id = id;
 				div.innerHTML = template;
@@ -15367,7 +15868,7 @@ self.onmessage = async (e) => {
 				}
 				return div;
 			};
-			for (const { title, id, items } of PORTAL_CARDS) if (!mainIframe.document.querySelector(`#${id}`)) list.insertBefore(generateDiv({
+			for (const { title, id, items } of PORTAL_CARDS) if (!iframeDocument.querySelector(`#${id}`)) list.insertBefore(generateDiv({
 				title,
 				id,
 				items
@@ -15375,21 +15876,37 @@ self.onmessage = async (e) => {
 		})().finally(() => {
 			inflightPortalInject = null;
 		});
-		return inflightPortalInject;
+		inflightPortalInject = {
+			signal,
+			promise
+		};
+		return promise;
 	}
 	function buildPortalOnNavigate(resolveCurrentPath) {
-		return async () => {
+		const onNavigate = async () => {
+			activePortalNavigation?.abort();
+			const controller = new AbortController();
+			activePortalNavigation = controller;
 			const currentPath = resolveCurrentPath();
 			const currentUrl = window.location.href;
 			if (currentPath === "/index.html" || currentPath === "/default/index.html") {
 				if (currentUrl.indexOf("#/hall") !== -1) {
 					console$4("识别到门户应用中心（#/hall）");
-					await injectPortalHall();
+					const isCurrent = () => {
+						const path = resolveCurrentPath();
+						return (path === "/index.html" || path === "/default/index.html") && window.location.href.includes("#/hall");
+					};
+					await injectPortalHall({
+						signal: controller.signal,
+						isCurrent
+					});
 					return;
 				}
 			}
 			console$4("当前不是门户应用中心，跳过卡片注入；继续监听导航", { path: currentPath }, "info");
 		};
+		onNavigate.cancelPending = () => activePortalNavigation?.abort();
+		return onNavigate;
 	}
 	var console$3 = MyConsole("[portal.hall]");
 	async function register() {
