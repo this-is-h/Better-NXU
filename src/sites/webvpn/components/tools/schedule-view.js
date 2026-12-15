@@ -256,9 +256,9 @@ export function isOnlineLesson(maps, lesson) {
 
 /** 取某时段空闲状态（busySlots 查表 O(1)，1.x 行 6847-6852）。 */
 export function getLessonAvailability(data, maps, week, weekday, period) {
-  const lessons = (data.busySlots[`${week}-${weekday}-${period}`] || [])
-    .map((id) => maps.lessons.get(id))
-    .filter(Boolean);
+  const ids = data.busySlots[`${week}-${weekday}-${period}`];
+  if (!ids?.length) return 'free';
+  const lessons = ids.map((id) => maps.lessons.get(id)).filter(Boolean);
   return classifyScheduleSlot(lessons, (lesson) => isOnlineLesson(maps, lesson));
 }
 
@@ -272,6 +272,51 @@ export function formatAvailabilityWeeks(freeWeeks, onlineWeeks, totalWeeks) {
     parts.push(`${formatWeeks(onlineWeeks, totalWeeks)}仅有线上课程（可协调）`);
   }
   return parts.length ? parts.join('\n') : '有课';
+}
+
+function collectPeriodWeeks(data, maps, weekday, period, weeks) {
+  const freeWeeks = [];
+  const onlineWeeks = [];
+  for (const week of weeks) {
+    const status = getLessonAvailability(data, maps, week, weekday, period);
+    if (status === 'free') freeWeeks.push(week);
+    else if (status === 'online') onlineWeeks.push(week);
+  }
+  return { period, freeWeeks, onlineWeeks };
+}
+
+function formatPeriodWeeks(states, totalWeeks) {
+  const labels = states.map(({ freeWeeks, onlineWeeks }) =>
+    formatAvailabilityWeeks(freeWeeks, onlineWeeks, totalWeeks)
+  );
+  if (labels.every((label) => label === labels[0])) return labels[0];
+  return states.map((state, index) => `第${state.period}节：${labels[index]}`).join('\n');
+}
+
+export function buildMultiScheduleAvailability(data, filename, periodRows, daysOfWeek) {
+  const maps = getMaps(data);
+  const totalWeeks = getTotalWeeks(data);
+  const weeks = Array.from({ length: totalWeeks }, (_, index) => index + 1);
+  const displayName = data.owner?.name || '未命名用户';
+  const entries = {};
+
+  daysOfWeek.forEach((day, dayIndex) =>
+    periodRows.forEach((row, periodIndex) => {
+      const states = row.periods.map((period) => collectPeriodWeeks(data, maps, dayIndex + 1, period, weeks));
+      if (!states.some((state) => state.freeWeeks.length || state.onlineWeeks.length)) return;
+      const label = formatPeriodWeeks(states, totalWeeks).replace(/\n/g, '；');
+      const fullyFree = states.every((state) => state.freeWeeks.length === totalWeeks);
+      const neverBusy = states.every(
+        (state) => state.freeWeeks.length + state.onlineWeeks.length === totalWeeks
+      );
+      entries[`${day}:${periodIndex}`] = {
+        key: `${filename}|${day}|${periodIndex}`,
+        text: `${displayName}（${label}）`,
+        status: fullyFree ? 'free' : neverBusy ? 'online' : 'partial',
+      };
+    })
+  );
+  return entries;
 }
 
 /** 个人空闲网格（1.x 行 6863-6876）。 */
@@ -299,15 +344,9 @@ export function buildPersonalFreeGrid(data, selectedWeek = 0) {
   const weeks = selectedWeek ? [selectedWeek] : Array.from({ length: totalWeeks }, (_, index) => index + 1);
   personalPeriodRows.forEach((row) =>
     personalDays.forEach((day) => {
-      const periodStates = row.periods.map((period) => {
-        const states = weeks.map((week) => ({
-          week,
-          status: getLessonAvailability(data, maps, week, day.number, period),
-        }));
-        const freeWeeks = states.filter((item) => item.status === 'free').map((item) => item.week);
-        const onlineWeeks = states.filter((item) => item.status === 'online').map((item) => item.week);
-        return { period, freeWeeks, onlineWeeks };
-      });
+      const periodStates = row.periods.map((period) =>
+        collectPeriodWeeks(data, maps, day.number, period, weeks)
+      );
       let text;
       if (selectedWeek) {
         const labels = periodStates.map((state) =>
@@ -317,19 +356,7 @@ export function buildPersonalFreeGrid(data, selectedWeek = 0) {
           ? labels[0]
           : periodStates.map((state, index) => `第${state.period}节${labels[index]}`).join('\n');
       } else {
-        const signatures = periodStates.map(
-          (state) => `${state.freeWeeks.join(',')}|${state.onlineWeeks.join(',')}`
-        );
-        if (signatures.every((value) => value === signatures[0])) {
-          text = formatAvailabilityWeeks(periodStates[0].freeWeeks, periodStates[0].onlineWeeks, totalWeeks);
-        } else {
-          text = periodStates
-            .map(
-              (state) =>
-                `第${state.period}节：${formatAvailabilityWeeks(state.freeWeeks, state.onlineWeeks, totalWeeks)}`
-            )
-            .join('\n');
-        }
+        text = formatPeriodWeeks(periodStates, totalWeeks);
       }
       const hasOnline = periodStates.some((state) => state.onlineWeeks.length);
       grid[row.key][day.number] = {

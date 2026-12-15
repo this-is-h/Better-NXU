@@ -356,10 +356,10 @@
                     <tr v-for="(period, index) in classPeriods" :key="index">
                       <th scope="row" class="period-cell">{{ period }}</th>
                       <td v-for="day in daysOfWeek" :key="day" class="schedule-cell">
-                        <div v-if="allFilesSchedule[day] && allFilesSchedule[day][index].length > 0">
+                        <div v-if="multiSchedule[day][index].items.length">
                           <div
-                            v-for="(item, i) in allFilesSchedule[day][index]"
-                            :key="item.key || i"
+                            v-for="item in multiSchedule[day][index].items"
+                            :key="item.key"
                             class="file-item-display"
                             :class="{
                               'file-item-all-free': item.status === 'free',
@@ -370,13 +370,13 @@
                           </div>
                           <div
                             class="availability-summary"
-                            :class="'status-' + multiAvailabilitySummary[day][index].status"
+                            :class="'status-' + multiSchedule[day][index].summary.status"
                           >
-                            {{ multiAvailabilitySummary[day][index].text }}
+                            {{ multiSchedule[day][index].summary.text }}
                           </div>
                         </div>
                         <div v-else class="empty-cell">
-                          {{ multiAvailabilitySummary[day][index].text }}
+                          {{ multiSchedule[day][index].summary.text }}
                         </div>
                       </td>
                     </tr>
@@ -491,17 +491,14 @@
  *
  * 与 1.x 等价点（C5）：
  *  - setup() 全段（行 6169-7193）逐字迁移：教师查询（按需分批加载）、个人课表（拉取/上传/导出）、
- *    密钥管理（generateScheduleKeyPair/copyScheduleKey）、多人空课表（fileList/allFilesSchedule/
- *    multiAvailabilitySummary/导出 Excel/图片）。仅标识符改写：
+ *    密钥管理（generateScheduleKeyPair/copyScheduleKey）、多人空课表（fileList/multiSchedule/导出 Excel/图片）。
  *    Vue.ref/computed/... → import；vant.* → npm import；CourseScheduleTools.* → schedule 桶；
- *    ScheduleCryptoTools.* → crypto 桶；getGMValue/setGMValue → gm-store；GM_setClipboard → #gm；
+ *    ScheduleCryptoTools.* → crypto 桶；getGMValue/setGMValue → gm-store；
  *    snapdom/XLSX → unsafeWindow.snapdom/.XLSX（@require 注入页面 window，B6 同模式）；
  *    裸 open() → vite-plugin-monkey 官方 GM_openInTab。
- *  - mounted()（行 7195-7199）的"移除部署中 toast + 部署完毕两条 toast"移到 tools.page.js（mountAppPage
- *    返回 deployToast 句柄，SFC 拿不到），时序等价：mountVueApp 完成挂载后 page 同步执行。
  *  - 1.x return 块（行 7140-7193）无需迁移：script setup 顶层绑定自动暴露。
  */
-import { ref, reactive, computed, watch, nextTick, onUnmounted, h } from 'vue';
+import { ref, shallowRef, shallowReactive, computed, watch, nextTick, onUnmounted, h } from 'vue';
 import {
   showConfirmDialog,
   Field,
@@ -518,15 +515,14 @@ import {
   Empty as VanEmpty,
   Loading as VanLoading,
 } from 'vant';
-import { normalize, fetchFromUrl, getMaps, summarizePeopleAvailability } from '../../../../schedule/index.js';
+import { fetchFromUrl, summarizePeopleAvailability } from '../../../../schedule/index.js';
 import {
   getTotalWeeks,
   buildPersonalCourseEntries,
   buildPersonalCourseLayout,
   buildPersonalCourseGridStyle,
-  getLessonAvailability,
-  formatAvailabilityWeeks,
   buildPersonalFreeGrid,
+  buildMultiScheduleAvailability,
   personalDays,
   personalPeriodRows,
 } from './schedule-view.js';
@@ -537,7 +533,8 @@ import {
 } from '../../../../crypto/index.js';
 import { closeCurrentTab, downloadTextFile } from '../../../../utils/file.js';
 import { downloadSnapdomImage } from '../../../../utils/snapdom.js';
-import { GM_openInTab, GM_setClipboard, unsafeWindow as grantedUnsafeWindow } from '#gm';
+import { GM_openInTab, unsafeWindow as grantedUnsafeWindow } from '#gm';
+import { writeClipboardText } from '../../../../utils/clipboard.js';
 import { MyConsole } from '../../../../utils/console.js';
 import { getGMValue, setGMValue } from '../../../../config/gm-store.js';
 import { toast, toastPromise, removeToastHandle } from '../../../../libraries/notification.js';
@@ -553,8 +550,15 @@ import {
 } from './schedule-export.js';
 
 const console = MyConsole('[小工具]');
-const setClipboard = GM_setClipboard;
 const pageWindow = grantedUnsafeWindow ?? window;
+
+const copyText = async (text, success, failure) => {
+  if (await writeClipboardText(text)) {
+    toast('success', success, 3);
+    return;
+  }
+  toast('warning', failure, 5);
+};
 
 // ===== 教师查询（1.x 行 6169-6227） =====
 const active = ref(0);
@@ -669,8 +673,7 @@ const searchTeacher = async (val) => {
 const teacherClick = (teacher) => {
   const number = String(teacher?.number || '');
   if (!number) return;
-  setClipboard?.(number);
-  toast('success', '工号已复制');
+  return copyText(number, '工号已复制', '无法复制工号，请选中工号后手动复制');
 };
 
 // ===== 多人空课表节次行常量（个人课表常量 personalDays/personalPeriodRows 已抽到 components/tools/schedule-view.js，P3） =====
@@ -682,7 +685,7 @@ const scheduleManagerPeriodRows = [
   { key: '9-10', label: '9-10', periods: [9, 10], time: '19:00-20:35' },
 ];
 const personalLink = ref('');
-const personalSchedule = ref(null);
+const personalSchedule = shallowRef(null);
 const personalSource = ref('');
 const personalLoading = ref(false);
 const personalError = ref('');
@@ -749,8 +752,11 @@ const copyScheduleKey = (type) => {
   const isPrivate = type === 'private';
   const value = isPrivate ? scheduleKeyPair.value?.privateKey : scheduleKeyPair.value?.publicKey;
   if (!value) return;
-  setClipboard?.(value);
-  toast('success', isPrivate ? '解密密钥已复制，请勿发送给他人' : '加密密钥已复制，可以发给他人', 3);
+  return copyText(
+    value,
+    isPrivate ? '解密密钥已复制，请妥善保管' : '加密密钥已复制，可以发给他人',
+    isPrivate ? '复制失败，请先显示解密密钥，再手动复制' : '复制失败，请选中加密密钥后手动复制'
+  );
 };
 
 // ===== 个人课表加载/切换（1.x 行 6316-6346） =====
@@ -787,7 +793,7 @@ const canExportPersonalJson = computed(() => {
 const canViewMySchedule = computed(() => personalSource.value !== 'personal');
 
 const setPersonalSchedule = (data, source, url = '') => {
-  personalSchedule.value = normalize(data);
+  personalSchedule.value = data;
   personalSource.value = source;
   personalError.value = '';
   selectedCourseWeek.value = 0;
@@ -920,10 +926,6 @@ const handlePersonalUpload = async (fileInfo) => {
     if (!file || !file.name.toLowerCase().endsWith('.json')) {
       throw new Error('请选择 JSON 课表文件');
     }
-    if (personalSource.value === 'upload') {
-      personalSchedule.value = null;
-      personalSource.value = '';
-    }
     if (file.size > maxEnvelopeBytes) throw new Error('课表文件不能超过 7 MB');
     console(
       '开始解析上传文件',
@@ -958,7 +960,9 @@ const handlePersonalUpload = async (fileInfo) => {
     if (requestVersion !== personalRequestVersion) return;
     personalError.value = error.message || 'JSON 文件解析失败';
     console('上传文件解析失败', { requestVersion, error }, 'error');
-    toast('error', personalError.value, 4);
+    toast('error', '课表文件读取失败', 5, {
+      description: personalSchedule.value ? `原课表仍在显示。${personalError.value}` : personalError.value,
+    });
   } finally {
     if (requestVersion === personalRequestVersion) personalLoading.value = false;
   }
@@ -1177,7 +1181,7 @@ const exportPersonalImage = async () => {
       'personal-free': personalFreeCapture.value,
     }[personalTab.value];
     if (!target) {
-      toast('warning', '当前页面尚未完成渲染', 2);
+      toast('warning', '课表尚未显示，请稍候再导出', 3);
       return;
     }
     console('开始导出', { tab: personalTab.value }, 'info');
@@ -1228,16 +1232,19 @@ const personalStats = computed(() => {
   const data = personalSchedule.value;
   if (!data) return { totalCourses: 0, totalHours: 0, totalLessons: 0, totalWeeks: 0, weekly: [] };
   const totalWeeks = getTotalWeeks(data);
-  const weekly = Array.from({ length: totalWeeks }, (_, index) => {
-    const week = index + 1;
-    const lessons = data.lessons.filter((lesson) => lesson.week === week);
-    return { week, hours: lessons.reduce((sum, lesson) => sum + lesson.periods.length, 0) };
+  const weekly = Array.from({ length: totalWeeks }, (_, index) => ({ week: index + 1, hours: 0 }));
+  let totalHours = 0;
+  data.lessons.forEach((lesson) => {
+    const hours = lesson.periods.length;
+    totalHours += hours;
+    const week = weekly[lesson.week - 1];
+    if (week) week.hours += hours;
   });
   const maxHours = Math.max(1, ...weekly.map((item) => item.hours));
   weekly.forEach((item) => (item.percent = Math.max(2, Math.round((item.hours / maxHours) * 100))));
   return {
     totalCourses: data.courses.length,
-    totalHours: data.lessons.reduce((sum, lesson) => sum + lesson.periods.length, 0),
+    totalHours,
     totalLessons: data.lessons.length,
     totalWeeks,
     weekly,
@@ -1251,127 +1258,39 @@ const personalFreeGrid = computed(() => {
 
 // ===== 多人空课表（1.x 行 6878-6884） =====
 // 响应式数据
-const uploadedFiles = reactive({});
+const uploadedFiles = shallowReactive({});
 const daysOfWeek = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 const classPeriods = scheduleManagerPeriodRows.map((row) => `第 ${row.label} 节`);
 const showExportMenu = ref(false);
 const multiEmptyTable = ref(null);
 const multiScheduleLoading = ref(false);
+let removedFilesDuringImport = null;
 
 // 计算属性
 const fileList = computed(() =>
   Object.keys(uploadedFiles).map((filename) => ({
     filename,
-    name: filename.replace('.json', ''),
-    ...uploadedFiles[filename],
+    name: filename.replace(/\.json$/i, ''),
   }))
 );
 
-// 计算属性：处理所有文件的课程表数据，生成用于显示的结构
-const allFilesSchedule = computed(() => {
-  const result = Object.fromEntries(
-    daysOfWeek.map((day) => [day, Object.fromEntries(classPeriods.map((period, index) => [index, []]))])
-  );
-  Object.keys(uploadedFiles).forEach((filename) => {
-    const data = uploadedFiles[filename]?.content;
-    if (!data) return;
-    const maps = getMaps(data);
-    const totalWeeks = getTotalWeeks(data);
-    const weeks = Array.from({ length: totalWeeks }, (_, index) => index + 1);
-    const displayName = data.owner?.name || '未命名用户';
-    daysOfWeek.forEach((cnDay, index) => {
-      scheduleManagerPeriodRows.forEach((row, periodIndex) => {
-        const states = row.periods.map((period) => {
-          const availability = weeks.map((week) => ({
-            week,
-            status: getLessonAvailability(data, maps, week, index + 1, period),
-          }));
-          return {
-            period,
-            freeWeeks: availability.filter((item) => item.status === 'free').map((item) => item.week),
-            onlineWeeks: availability.filter((item) => item.status === 'online').map((item) => item.week),
-          };
-        });
-        if (!states.some((state) => state.freeWeeks.length || state.onlineWeeks.length)) return;
-        const sameAvailability = states.every(
-          (state) =>
-            state.freeWeeks.join(',') === states[0].freeWeeks.join(',') &&
-            state.onlineWeeks.join(',') === states[0].onlineWeeks.join(',')
-        );
-        let label = displayName;
-        if (sameAvailability) {
-          label += `（${formatAvailabilityWeeks(
-            states[0].freeWeeks,
-            states[0].onlineWeeks,
-            totalWeeks
-          ).replace(/\n/g, '；')}）`;
-        } else {
-          label += `（${states
-            .map(
-              (state) =>
-                `第${state.period}节：${formatAvailabilityWeeks(
-                  state.freeWeeks,
-                  state.onlineWeeks,
-                  totalWeeks
-                ).replace(/\n/g, '；')}`
-            )
-            .join('；')}）`;
-        }
-        const fullyFree = totalWeeks > 0 && states.every((state) => state.freeWeeks.length === totalWeeks);
-        const neverBusy =
-          totalWeeks > 0 &&
-          states.every((state) => state.freeWeeks.length + state.onlineWeeks.length === totalWeeks);
-        result[cnDay][periodIndex].push({
-          key: `${filename}|${cnDay}|${periodIndex}`,
-          text: label,
-          status: fullyFree ? 'free' : neverBusy ? 'online' : 'partial',
-        });
-      });
-    });
-  });
-  return result;
-});
-
-const multiAvailabilitySummary = computed(() => {
-  const result = Object.fromEntries(
+const multiSchedule = computed(() => {
+  const people = Object.values(uploadedFiles);
+  return Object.fromEntries(
     daysOfWeek.map((day) => [
       day,
-      Object.fromEntries(
-        classPeriods.map((period, index) => [
-          index,
-          {
-            status: 'empty',
-            text: '尚未添加课表',
-          },
-        ])
-      ),
+      classPeriods.map((_, index) => {
+        const key = `${day}:${index}`;
+        const items = [];
+        const states = people.map((entries) => {
+          const item = entries[key];
+          if (item) items.push(item);
+          return item?.status ?? 'busy';
+        });
+        return { items, summary: summarizePeopleAvailability(states) };
+      }),
     ])
   );
-  const people = Object.values(uploadedFiles)
-    .map((file) => file?.content)
-    .filter(Boolean)
-    .map((data) => ({
-      data,
-      maps: getMaps(data),
-      totalWeeks: getTotalWeeks(data),
-    }));
-  if (!people.length) return result;
-  daysOfWeek.forEach((day, dayIndex) =>
-    scheduleManagerPeriodRows.forEach((row, periodIndex) => {
-      const states = people.map(({ data, maps, totalWeeks }) => {
-        if (totalWeeks <= 0) return 'busy';
-        const availability = Array.from({ length: totalWeeks }, (_, index) => index + 1).flatMap((week) =>
-          row.periods.map((period) => getLessonAvailability(data, maps, week, dayIndex + 1, period))
-        );
-        if (availability.every((status) => status === 'free')) return 'free';
-        if (availability.every((status) => status !== 'busy')) return 'online';
-        if (availability.some((status) => status !== 'busy')) return 'partial';
-        return 'busy';
-      });
-      result[day][periodIndex] = summarizePeopleAvailability(states);
-    })
-  );
-  return result;
 });
 
 // 方法
@@ -1390,25 +1309,46 @@ const handleFileSelect = async (event) => {
   if (!files?.length) return;
   if (multiScheduleLoading.value) return;
   multiScheduleLoading.value = true;
+  removedFilesDuringImport = new Set();
   const declinedKeyIds = new Set();
-  let successCount = 0;
+  const parsedFiles = new Map();
+  const failures = [];
   try {
     for (const file of files) {
       if (!file.name.toLowerCase().endsWith('.json')) {
-        toast('error', '请只上传JSON文件', 3);
+        failures.push(`${file.name}：只支持 JSON 文件`);
         continue;
       }
-      delete uploadedFiles[file.name];
       if (file.size > maxEnvelopeBytes) {
-        toast('error', `文件 "${file.name}" 超过 7 MB`, 3);
+        failures.push(`${file.name}：文件超过 7 MB`);
         continue;
       }
-      if (await readFile(file, declinedKeyIds)) successCount++;
+      const { entry, error } = await readFile(file, declinedKeyIds);
+      if (entry) {
+        parsedFiles.delete(file.name);
+        parsedFiles.set(file.name, entry);
+      } else {
+        failures.push(`${file.name}：${error}`);
+      }
     }
-    if (successCount) {
-      toast('success', `已成功读取 ${successCount} 个课表文件`, 3);
+    for (const filename of removedFilesDuringImport) parsedFiles.delete(filename);
+    parsedFiles.forEach((entry, filename) => {
+      delete uploadedFiles[filename];
+      uploadedFiles[filename] = entry;
+    });
+    const successCount = parsedFiles.size;
+    if (failures.length) {
+      const title = successCount
+        ? `已导入 ${successCount} 份课表，${failures.length} 个文件未导入`
+        : `${failures.length} 个课表文件导入失败`;
+      toast(successCount ? 'warning' : 'error', title, 6, {
+        description: failures.slice(0, 3).join('。'),
+      });
+    } else if (successCount) {
+      toast('success', `已导入 ${successCount} 份课表`, 3);
     }
   } finally {
+    removedFilesDuringImport = null;
     multiScheduleLoading.value = false;
   }
 };
@@ -1420,21 +1360,18 @@ const readFile = async (file, declinedKeyIds) => {
       keyCache: importedSchedulePrivateKeys,
       declinedKeyIds,
     });
-    uploadedFiles[file.name] = {
-      content: jsonContent,
-      size: file.size,
-      type: file.type,
-      lastModified: file.lastModified,
+    return {
+      entry: buildMultiScheduleAvailability(jsonContent, file.name, scheduleManagerPeriodRows, daysOfWeek),
+      error: '',
     };
-    return true;
   } catch (error) {
-    toast('error', `文件 "${file.name}" 已跳过：${error.message || '格式错误'}`, 4);
-    return false;
+    return { entry: null, error: error.message || '文件格式错误' };
   }
 };
 
 const removeFile = (filename, event) => {
   event.stopPropagation();
+  removedFilesDuringImport?.add(filename);
   delete uploadedFiles[filename];
 };
 
@@ -1471,7 +1408,7 @@ onUnmounted(() => {
 
 const exportToExcel = () => {
   if (!fileList.value.length) {
-    toast('error', '请先上传文件', 3);
+    toast('info', '请先添加成员课表', 3);
     return;
   }
   try {
@@ -1479,10 +1416,8 @@ const exportToExcel = () => {
     classPeriods.forEach((period, periodIndex) => {
       const row = [period];
       daysOfWeek.forEach((day) => {
-        const items = allFilesSchedule.value[day]?.[periodIndex] || [];
-        const summary = multiAvailabilitySummary.value[day][periodIndex].text;
-        const cellData = items.length ? [...items.map((item) => item.text), summary].join('\n') : summary;
-        row.push(cellData);
+        const { items, summary } = multiSchedule.value[day][periodIndex];
+        row.push([...items.map((item) => item.text), summary.text].join('\n'));
       });
       wsData.push(row);
     });
@@ -1505,7 +1440,7 @@ const exportToExcel = () => {
 
 const exportToImage = async () => {
   if (!fileList.value.length) {
-    toast('error', '请先上传文件', 3);
+    toast('info', '请先添加成员课表', 3);
     return;
   }
   if (multiScheduleLoading.value) return;

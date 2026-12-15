@@ -4,7 +4,9 @@ import {
   buildPersonalCourseEntries,
   buildPersonalCourseLayout,
   buildPersonalCourseGridStyle,
+  buildMultiScheduleAvailability,
 } from '../src/sites/webvpn/components/tools/schedule-view.js';
+import { normalize, summarizePeopleAvailability } from '../src/schedule/index.js';
 
 function schedule(arrangements) {
   const courses = new Map();
@@ -205,4 +207,79 @@ test('course colors do not collide and remain stable across weeks and input orde
     ])
   );
   assert.equal(repeated[0].color, repeated[1].color);
+});
+
+test('multi-schedule availability preserves per-person labels and aggregate states', () => {
+  const data = normalize({
+    schemaVersion: '2.0',
+    owner: { id: 'test', name: '成员甲' },
+    courses: [
+      {
+        id: 'offline',
+        name: '线下课',
+        schedules: [{ id: 'offline-schedule', weekday: 1, periods: [1], room: '教学楼' }],
+      },
+      {
+        id: 'online',
+        name: '尔雅课程',
+        schedules: [{ id: 'online-schedule', weekday: 1, periods: [2], room: '' }],
+      },
+    ],
+    lessons: [
+      {
+        id: 'offline-1',
+        courseId: 'offline',
+        scheduleId: 'offline-schedule',
+        week: 1,
+        weekday: 1,
+        periods: [1],
+      },
+      {
+        id: 'online-1',
+        courseId: 'online',
+        scheduleId: 'online-schedule',
+        week: 1,
+        weekday: 1,
+        periods: [2],
+      },
+      {
+        id: 'online-2',
+        courseId: 'online',
+        scheduleId: 'online-schedule',
+        week: 2,
+        weekday: 1,
+        periods: [2],
+      },
+    ],
+  });
+  let lookupCount = 0;
+  const countedData = {
+    ...data,
+    busySlots: new Proxy(data.busySlots, {
+      get(target, key, receiver) {
+        if (typeof key === 'string') lookupCount++;
+        return Reflect.get(target, key, receiver);
+      },
+    }),
+  };
+  const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  const rows = Array.from({ length: 5 }, (_, index) => ({ periods: [index * 2 + 1, index * 2 + 2] }));
+  const availability = buildMultiScheduleAvailability(countedData, 'member.json', rows, days);
+
+  assert.equal(lookupCount, 7 * 5 * 2 * 2);
+  assert.deepEqual(availability['周一:0'], {
+    key: 'member.json|周一|0',
+    text: '成员甲（第1节：2周完全空闲；第2节：全学期仅有线上课程（可协调））',
+    status: 'partial',
+  });
+  assert.equal(availability['周二:0'].status, 'free');
+  assert.deepEqual(summarizePeopleAvailability([availability['周一:0'].status]), {
+    status: 'partial',
+    text: '1/1 人存在空闲或可协调时段',
+  });
+  assert.equal(availability['周一:1'].text, '成员甲（全学期完全空闲）');
+  const singlePeriods = [{ periods: [1] }, { periods: [2] }];
+  const individual = buildMultiScheduleAvailability(data, 'member.json', singlePeriods, days);
+  assert.equal(individual['周一:1'].status, 'online');
+  assert.equal(individual['周一:1'].text, '成员甲（全学期仅有线上课程（可协调））');
 });
