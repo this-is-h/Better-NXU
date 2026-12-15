@@ -1,6 +1,6 @@
 # WebVPN 外部资源、Blob 与 Worker 加载排障
 
-适用于“IDS 直连正常，WebVPN 下 JavaScript、WASM 或模型加载失败”的问题。当前有效方案是：**GM 后台下载并校验全部静态资源 → JavaScript 解码为文本 → 嵌套 Blob 保留源码 → 还原真实 Blob URL → 交给 Worker 使用**。只把远程 URL 换成 Blob URL 还不够。
+适用于 IDS 直连正常、WebVPN 下 JavaScript、WASM 或模型加载失败的情况。脚本校验站点缓存，按需通过 GM 下载资源。JavaScript 解码为文本后使用嵌套 Blob 保留源码，再将还原的 Blob URL 交给 Worker。
 
 本文记录 2026-09-21 对宁夏大学 WebVPN 的实际排查，参考前端脚本为 `/wengine-vpn/js/main.js?ver=20211207`，识别器为 `captcha-recognizer-js@1.0.4`，运行时为 `onnxruntime-web@1.20.1`。网关或依赖升级后需要重新核对相关行为；查询参数中的版本号不能代替文件内容核验。
 
@@ -45,7 +45,7 @@ ScriptCat @resource 读取识别器入口
 
 ### 3.1 下载与完整性校验
 
-实现参考：`src/libraries/slider-resources.js` 的 `fetchSliderAsset()`、`loadSliderAssets()` 和 `SLIDER_ASSETS`。
+`src/libraries/slider-resources.js` 声明四项资源。`src/libraries/verified-assets.js` 按当前来源读取 CacheStorage，缓存和下载的文件均须通过脚本内固定的 SHA384 校验。读取超时、缓存不可用或摘要不符时，只下载受影响的文件。
 
 1. 从 `#gm` 静态导入 `GM`，调用 `GM.xmlHttpRequest`，使用**原始 CDN URL**。
 2. 固定完整版本和 SHA384；公用静态资源使用 `anonymous: true`、`responseType: 'arraybuffer'`、合理的下载超时。
@@ -53,13 +53,13 @@ ScriptCat @resource 读取识别器入口
 4. 在现有 `@connect` 范围内访问；新增域名时同步 `vite.config.js` 和 `scripts/verify-meta.mjs`。
 5. 取消时中止仍在执行的请求；不以页面 `fetch` 或远程 `importScripts` 作为失败回退。
 
-当前四项资源及去向（2026-09-24 已升级 ORT 1.30.0；开头的 1.20.1 为最初排障环境）：
+四项资源优先从 jsDelivr 下载。下载或校验失败时，仅从 UNPKG 重试该文件，沿用相同的版本和 SHA384 摘要。两个地址都失败时，提示会显示文件名。取消加载时终止当前请求。
 
 | 资源                          | 固定版本     | 下载后处理                           | 消费方式                                      |
 | ----------------------------- | ------------ | ------------------------------------ | --------------------------------------------- |
-| `ort.min.js`                  | ORT 1.30.0   | UTF-8 文本、受保护的 JavaScript Blob | Worker `importScripts`                        |
-| `ort-wasm-simd-threaded.mjs`  | ORT 1.30.0   | UTF-8 文本、受保护的 JavaScript Blob | ORT 原生动态 `import()`                       |
-| `ort-wasm-simd-threaded.wasm` | ORT 1.30.0   | 二进制、`application/wasm` Blob      | WASM 后端                                     |
+| `ort.wasm.min.js`             | ORT 1.31.1   | UTF-8 文本、受保护的 JavaScript Blob | Worker `importScripts`                        |
+| `ort-wasm-simd-threaded.mjs`  | ORT 1.31.1   | UTF-8 文本、受保护的 JavaScript Blob | ORT 原生动态 `import()`                       |
+| `ort-wasm-simd-threaded.wasm` | ORT 1.31.1   | 二进制、`application/wasm` Blob      | WASM 后端                                     |
 | `slider.onnx.q8.onnx`         | 识别器 1.0.4 | ArrayBuffer 转 Uint8Array            | `InferenceSession.create()`，不再请求模型 URL |
 
 识别器 1.0.4 内嵌的旧 ORT URL 仅用作精确源码替换锚点，不是实际加载版本。准确 URL 和摘要以 `SLIDER_ASSETS` 为准，文档不重复维护摘要值。下载资源不会上传验证码图像或账号信息。
@@ -109,7 +109,7 @@ function releaseUrls() {
 
 ### 3.3 配置 Worker 内部依赖
 
-当前 ORT 1.30.0 继续支持将模块和 WASM 分开指定。在 Worker 的初始化代码中，使用上一步得到的真实本地地址：
+ORT 1.31.1 支持将模块和 WASM 分开指定。Worker 初始化时使用上一步得到的真实本地地址。
 
 ```js
 importScripts(runtimeUrl);
@@ -122,7 +122,7 @@ const session = await ort.InferenceSession.create(modelBytes, {
 });
 ```
 
-本仓库的 `buildLocalSliderWorker()` 复用 `captcha-recognizer-js@1.0.4/src/core.js` 生成算法源码，只替换上游写死的 `importScripts` 和 `wasmPaths` 两处。每处必须恰好匹配一次，否则报错停止。依赖已锁定 `1.0.4`；升级时重新核对生成代码，不能宽泛替换所有 URL 或静默回到 CDN。
+`buildLocalSliderWorker()` 使用 `captcha-recognizer-js@1.0.4/src/core.js` 生成 Worker 源码。它替换 `importScripts` 和 `wasmPaths` 的固定地址，并跳过上游的空输入预热。会话创建后即发送 `ready`，首次计算处理实际图片。三处源码各须匹配一次，升级时重新核对生成代码。
 
 模型通过 `postMessage` 传入 Uint8Array，并转移对应 ArrayBuffer。上游参数仍名为 `modelUrl`，但 ORT 接受二进制；这个名字不表示当前仍使用远程 URL。传输后发送方 buffer 会被分离，不应继续读取。
 
@@ -134,7 +134,7 @@ const session = await ort.InferenceSession.create(modelBytes, {
 
 - 同页并发调用复用一个初始化 Promise，失败不缓存为可用实例。
 - Worker 初始化的成功与 `id: 0` 错误消息都要结算；不能只有 `ready` 分支。
-- 当前单项下载上限 60 秒、整个初始化 90 秒、推理 30 秒。
+- 单次请求上限 60 秒，含备用地址重试的整个初始化上限 90 秒，推理上限 30 秒。
 - 出错、超时、显式释放和 `pagehide` 时，中止下载、拒绝等待任务、终止 Worker、回收 Blob URL。
 - 已取消的下载或图片快照晚到时不能创建旧实例、覆盖新实例或泄漏资源。
 
@@ -157,7 +157,7 @@ const session = await ort.InferenceSession.create(modelBytes, {
 ### 自动测试
 
 ```bash
-node --import ./test/setup.mjs --test test/slider-resources.test.js test/slider-recognizer.test.js
+node --import ./test/setup.mjs --test test/verified-assets.test.js test/slider-resources.test.js test/slider-recognizer.test.js
 pnpm check
 pnpm test:coverage
 ```
@@ -166,7 +166,8 @@ pnpm test:coverage
 
 | 测试文件                         | 验证内容                                                                         |
 | -------------------------------- | -------------------------------------------------------------------------------- |
-| `test/slider-resources.test.js`  | GM 原始 URL 请求、匿名下载、HTML/HTTP/空内容拒绝、摘要不符和取消                 |
+| `test/verified-assets.test.js`   | 同源缓存复用、损坏和版本更新、读写失败、超时取消和进度更新                       |
+| `test/slider-resources.test.js`  | GM 匿名下载、异常响应、模型摘要、备用地址重试、两次校验失败和取消                |
 | `test/slider-recognizer.test.js` | 本地 Worker 依赖、Blob 包装、顶层 await 解析错误、来源还原、资源回收、并发和超时 |
 | `test/slider-retry.test.js`      | 换图后重试、成功后等待跳转、次数上限和页面离开清理                               |
 | `test/slider-drag.test.js`       | 项目自有拖动终点、取消、超时、元素失效和事件完整性                               |
@@ -205,7 +206,8 @@ pnpm test:coverage
 
 | 需要调整的内容                                   | 位置                                                     |
 | ------------------------------------------------ | -------------------------------------------------------- |
-| CDN URL、版本、SHA384、GM 下载与取消             | `src/libraries/slider-resources.js`                      |
+| CDN URL、版本、SHA384                            | `src/libraries/slider-resources.js`                      |
+| 缓存、GM 下载、校验、取消与进度                  | `src/libraries/verified-assets.js`                       |
 | 嵌套 Blob、来源还原、Worker 代码适配、超时与清理 | `src/libraries/slider-recognizer.js`                     |
 | 元数据、连接域、远程资源、上游许可               | `vite.config.js`、`scripts/verify-meta.mjs`              |
 | 依赖版本                                         | `package.json`、`pnpm-lock.yaml`                         |

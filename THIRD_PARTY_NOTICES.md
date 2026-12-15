@@ -8,11 +8,11 @@
 | ------------------------------------- | --------------- | -------------------------------------------------------------- |
 | captcha-recognizer-js                 | 1.0.4           | [项目源码](https://github.com/this-is-h/captcha-recognizer-js) |
 | captcha-recognizer 的推理与后处理算法 | JavaScript 移植 | [上游项目](https://github.com/chenwei-zhao/captcha-recognizer) |
-| Ding                                  | 0.0.6           | [项目源码](https://github.com/YusufCeng1z/ding)                |
+| Ding                                  | 0.0.10          | [项目源码](https://github.com/YusufCeng1z/ding)                |
 | Vant                                  | 4.10.2          | [项目源码](https://github.com/youzan/vant)                     |
 | @vant/use                             | 1.6.0           | [项目源码](https://github.com/youzan/vant)                     |
 | @vant/popperjs                        | 1.3.0           | [项目源码](https://github.com/youzan/vant)                     |
-| @vue/shared                           | 3.5.45          | [项目源码](https://github.com/vuejs/core)                      |
+| @vue/shared                           | 3.5.47          | [项目源码](https://github.com/vuejs/core)                      |
 
 ## 外部运行时资源
 
@@ -20,13 +20,13 @@
 
 | 资源                               | 版本   |
 | ---------------------------------- | ------ |
-| Vue                                | 3.5.45 |
-| snapdom                            | 3.7.5  |
+| Vue                                | 3.5.47 |
+| snapdom                            | 3.10.1 |
 | SheetJS Community Edition          | 0.20.3 |
 | Vant CSS                           | 4.10.2 |
 | github-markdown-css                | 5.9.0  |
-| marked                             | 18.2.0 |
-| DOMPurify                          | 3.4.18 |
+| marked                             | 18.4.1 |
+| DOMPurify                          | 3.5.1  |
 | Tesseract.js 与 tesseract.js-core  | 7.0.0  |
 | @tesseract.js-data/eng             | 1.0.0  |
 | ONNX Runtime Web                   | 1.31.1 |

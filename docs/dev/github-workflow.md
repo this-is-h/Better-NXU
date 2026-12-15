@@ -535,7 +535,7 @@ docs(contributing): 完善 GitHub 协作规范
 
 ## 11. GitHub Actions 与失败处理
 
-面向 `main` 的 PR 修改源码、测试、文档、依赖、协作模板或构建配置时，`.github/workflows/build.yml` 会安装 Node 22 与 pnpm 10.34.9，依次执行多层质量门禁：
+面向 `main` 的 PR 修改源码、测试、文档、依赖、协作模板或构建配置时，`.github/workflows/build.yml` 会安装 Node 22 与 pnpm 12.23.0，依次执行多层检查：
 
 ```text
 编译/构建门禁：pnpm check（docs → lint → test → build → verify-meta）

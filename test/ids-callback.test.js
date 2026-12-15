@@ -45,6 +45,7 @@ test('Chinese and English authorization failures independently trigger callback 
   ]) {
     const page = setup({ textContent });
     await page.register();
+    assert.deepEqual(page.toasts, [['info', '正在返回 WebVPN 继续微信授权…']]);
     const target = new URL(page.location.href);
     assert.equal(target.hostname, 'webvpn.nxu.edu.cn');
     assert.ok(target.pathname.endsWith('/authserver/callback'));

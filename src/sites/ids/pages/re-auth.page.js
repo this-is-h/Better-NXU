@@ -7,7 +7,6 @@
 
  * 1.x webvpnCheck 行 2697-2703：
  *   if (!getGMValue("WebVPN.autoReLogin")) return;
- *   createToast("info", `尝试自动登录...`);
  *   unsafeWindow.reAuthByCombined('weixin')
  *
  * unsafeWindow 通过 vite-plugin-monkey 官方 ESM 客户端取得，用于访问页面脚本注入的 reAuthByCombined。
@@ -43,12 +42,18 @@ export async function register() {
     console('WebVPN.autoReLogin 未开启，跳过自动二次认证', '', 'info');
     return;
   }
-  toast('info', '尝试自动登录...');
   // 1.x 行 2702：调用页面注入的 reAuthByCombined('weixin') 自动通过二次验证。
   if (typeof pageWindow.reAuthByCombined === 'function') {
-    pageWindow.reAuthByCombined('weixin');
-    console('已触发微信二次认证，等待页面响应', '', 'info');
+    try {
+      toast('info', '正在打开微信二次验证，请按页面提示完成授权');
+      await pageWindow.reAuthByCombined('weixin');
+      console('已触发微信二次认证，等待页面响应', '', 'info');
+      return;
+    } catch (error) {
+      console('微信二次验证启动失败', error, 'warn');
+    }
   } else {
     console('页面未提供 reAuthByCombined 函数，无法自动通过二次验证', undefined, 'warn');
   }
+  toast('warning', '无法打开微信二次验证，请在页面上手动选择验证方式', 5);
 }

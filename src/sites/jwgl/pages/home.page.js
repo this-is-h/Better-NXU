@@ -73,6 +73,8 @@ export async function register() {
     'div.layui-side.layui-bg-black.layuimini-menu-left li.layui-nav-item.menu-li',
     {
       timeout: 15000,
+      timeoutMessage: '教务菜单加载超时，刷新页面后可重新加载自定义菜单',
+      errorMessage: '自定义菜单加载失败，请使用教务系统原有菜单',
       predicate: (element) => element.textContent.trim().length > 0,
       level: 'warning',
       duration: 4,
@@ -87,6 +89,6 @@ export async function register() {
   } catch (error) {
     console('自定义菜单注入中止，请检查教务菜单结构', error, 'warn');
     // 结构缺失仍由页面专属逻辑提示，避免把业务错误伪装成等待错误。
-    toast('warning', error.message || '教务菜单加载超时，已跳过自定义菜单', 4);
+    toast('warning', '无法添加“全部学期成绩”入口，请使用教务系统原有菜单', 4);
   }
 }

@@ -30,13 +30,18 @@ const console = MyConsole('[credentials]');
  * @returns {'settingsPage'|'openConfig'}
  */
 function settingsOptions(host) {
+  const service = host === 'Jwgl' ? '教务系统' : 'WebVPN';
   return {
-    description: '请前往配置相关信息',
+    description: `请在设置中检查${service}的账号和密码，也可以在当前页面手动登录。`,
     action: {
       label: '前往配置',
-      onClick: () => {
-        if (host === 'Jwgl') unsafeWindow.CAT_userConfig();
-        else GM_openInTab('https://sslvpn.nxu.edu.cn/h/settings', { active: true });
+      onClick: async () => {
+        try {
+          if (host === 'Jwgl') await unsafeWindow.CAT_userConfig();
+          else await GM_openInTab('https://sslvpn.nxu.edu.cn/h/settings', { active: true });
+        } catch {
+          toast('warning', '无法打开设置，请在 ScriptCat 中配置账号和密码', 5);
+        }
       },
     },
   };

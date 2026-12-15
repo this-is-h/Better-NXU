@@ -40,14 +40,15 @@ export function patchPortalHistory({ onNavigate } = {}) {
   let navigating = false;
   let rerunRequested = false;
   const fireCallbacks = () => {
+    navigateCallbacks.forEach((callback) => callback.cancelPending?.());
     if (navigating) {
       rerunRequested = true;
       return;
     }
     navigating = true;
-    const tasks = [...navigateCallbacks].map((cb) =>
+    const tasks = [...navigateCallbacks].map((callback) =>
       Promise.resolve()
-        .then(() => cb())
+        .then(() => callback())
         .catch((error) => console('onNavigate 回调抛错', error, 'warn'))
     );
     void Promise.all(tasks).finally(() => {

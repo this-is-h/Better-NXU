@@ -71,17 +71,12 @@ export function parseIcs(icsText, options = {}) {
       timezone: calendarTimezone,
       timezoneOffset,
       termStartDate,
-      weekRange: getWeekRange(lessons),
-      dateRange: getDateRange(rawLessons),
       totalRawLessons: rawLessons.length,
-      totalLessons: lessons.length,
-      totalCourses: merged.courses.length,
-      totalSchedules: merged.courses.reduce((sum, course) => sum + course.schedules.length, 0),
     },
     courses: merged.courses,
     lessons,
-    byDate: buildByDate(lessons),
-    busySlots: buildBusySlots(lessons),
+    byDate: {},
+    busySlots: {},
   };
   return normalize(result);
 }
@@ -324,7 +319,6 @@ export function buildFromJwgl(entries, ownerName = '') {
       delete lesson.teacherText;
     }
   });
-  const weeks = uniqueNumbers(lessons.map((item) => item.week));
   return normalize({
     schemaVersion,
     sourceUrl: '',
@@ -336,17 +330,12 @@ export function buildFromJwgl(entries, ownerName = '') {
       timezone,
       timezoneOffset,
       termStartDate: '',
-      weekRange: { start: weeks[0] || null, end: weeks[weeks.length - 1] || null, weeks },
-      dateRange: { start: '', end: '' },
       totalRawLessons: lessons.length,
-      totalLessons: lessons.length,
-      totalCourses: courses.length,
-      totalSchedules: courses.reduce((sum, course) => sum + course.schedules.length, 0),
     },
     courses,
     lessons,
     byDate: {},
-    busySlots: buildBusySlots(lessons),
+    busySlots: {},
   });
 }
 

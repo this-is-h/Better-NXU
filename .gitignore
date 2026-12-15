@@ -3,6 +3,7 @@ node_modules/
 .pnpm-store/
 
 # Build, coverage, and tool caches
+.cache/
 dist/
 dist-ssr/
 coverage/

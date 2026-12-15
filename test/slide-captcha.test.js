@@ -2,23 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toast as ding } from '@yusufceng1z/ding';
 
-/**
- * slide-captcha 单元测试（Node，无真实 DOM/浏览器）
- * 覆盖点（模块对外行为合同，而非实现细节）：
- *  1. isSliderCaptchaPresent:  #sliderDiv 可见且非空 → true；不可见/为空 → false
- *  2. waitForSliderElements:   元素齐全立即返回；缺元素超时抛错
- *  3. solveIdsSliderCaptcha:
- *     - 滑块未出现 → 直接 false，不弹任何 toast
- *     - 元素 8s 内未就绪（超时异常）→ 移除进度 toast，弹"识别失败"error 并 false
- *     - 展示位图 canvas（canvas[1]）尺寸无效 → 报错并走手动降级
- *     - 识别器返回低置信度 → "置信度过低" warning toast 并 false
- *
- * 说明：captcha-recognizer-js 算法静态打包，ORT/WASM/模型经 GM 下载后交给本地
- * Worker；ONNX 推理属真机回归范畴；本文件覆盖 DOM 探测、
- * 展示尺寸校验与降级 toast 合同。
- */
-
-// ---- 环境桩（模仿 test/setup.mjs 的最小 DOM 面） ----
 function installToastStub(calls) {
   ding.show = (type, message, { duration }) => {
     calls.push(['create', type, message, duration]);
@@ -117,11 +100,7 @@ test('solveIdsSliderCaptcha surfaces an error toast when elements never appear',
   installToastStub(calls);
   const result = await solveIdsSliderCaptcha();
   assert.equal(result, false);
-  // info 常驻 → 移除 → error 5 秒（等待超时走 catch 分支）。
-  assert.deepEqual(calls, [
-    ['create', 'loading', '正在识别滑块验证…', 0],
-    ['update', 'fixture-toast', { type: 'error', title: '滑块验证识别失败，请手动操作', duration: 5000 }],
-  ]);
+  assertImageFailure(calls);
 });
 
 test('solveIdsSliderCaptcha degrades when display canvas has invalid size', async () => {
@@ -143,9 +122,23 @@ test('solveIdsSliderCaptcha degrades when display canvas has invalid size', asyn
   installToastStub(calls);
   const result = await solveIdsSliderCaptcha();
   assert.equal(result, false);
-  // 尺寸校验在识别器加载前：直接 error toast（catch 分支）。
-  assert.deepEqual(calls, [
-    ['create', 'loading', '正在识别滑块验证…', 0],
-    ['update', 'fixture-toast', { type: 'error', title: '滑块验证识别失败，请手动操作', duration: 5000 }],
-  ]);
+  assertImageFailure(calls);
 });
+
+function assertImageFailure(calls) {
+  assert.deepEqual(calls, [
+    ['create', 'loading', '正在等待滑块图片加载…', 0],
+    [
+      'update',
+      'fixture-toast',
+      {
+        type: 'error',
+        title: '滑块图片加载失败，请刷新图片或手动验证',
+        description: '',
+        meta: null,
+        progress: null,
+        duration: 5000,
+      },
+    ],
+  ]);
+}

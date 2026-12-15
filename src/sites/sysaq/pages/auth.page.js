@@ -39,7 +39,7 @@ export async function register() {
     return;
   }
 
-  toast('success', '自动登录…', 3);
+  toast('info', '正在前往统一身份认证页…', 3);
   console('识别到"统一身份认证登录"链接，自动点击');
   simulateClick(button);
 }

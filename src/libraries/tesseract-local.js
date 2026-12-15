@@ -1,68 +1,110 @@
-/** CSP pages: download verified OCR assets in ScriptCat, then use only local Blob URLs. */
+/** Load integrity-checked OCR resources through ScriptCat, then run Tesseract from local Blob URLs. */
 import { GM, unsafeWindow } from '#gm';
 import { createOcrWorker } from './tesseract.js';
+import { fetchVerifiedAsset, loadVerifiedAssets } from './verified-assets.js';
 import { withAbort } from '../utils/abort.js';
 
-export const LOCAL_OCR_ASSETS = Object.freeze({
-  worker: {
-    url: 'https://unpkg.com/tesseract.js@7.0.0/dist/worker.min.js',
-    sha384: 'iUyp1FxLBc4DYaSwxT1/G6elMdSh3vvQffNSmMiySoXDpk2XfS9ZcM4RjPSiqiw3',
-  },
-  // Portable LSTM core with embedded WASM: no additional network request or SIMD requirement.
-  core: {
-    url: 'https://unpkg.com/tesseract.js-core@7.0.0/tesseract-core-lstm.wasm.js',
-    sha384: 'ljppwjVnA7rpAU/v9enQiR6pXDStaEAYw9I+7ddiEynJcmDNnjHCmcvizBeO3cSA',
-  },
-  language: {
-    url: 'https://unpkg.com/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz',
-    sha384: 'JI+fraGAoc5GBGIliuqzHRnP1nJyrukg5ggNSBv/TO+YOVj+6Te6XXQOx7ia10xq',
-  },
+const OCR_BASE = 'tesseract.js@7.0.0/dist/worker.min.js';
+const OCR_CORE_BASE = 'tesseract.js-core@7.0.0/tesseract-core-';
+const OCR_LANGUAGE = '@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz';
+
+function asset(path, sha384) {
+  return {
+    url: `https://unpkg.com/${path}`,
+    fallbackUrl: `https://cdn.jsdelivr.net/npm/${path}`,
+    sha384,
+  };
+}
+
+const OCR_WORKER_ASSET = asset(OCR_BASE, 'iUyp1FxLBc4DYaSwxT1/G6elMdSh3vvQffNSmMiySoXDpk2XfS9ZcM4RjPSiqiw3');
+const OCR_LANGUAGE_ASSET = asset(
+  OCR_LANGUAGE,
+  'JI+fraGAoc5GBGIliuqzHRnP1nJyrukg5ggNSBv/TO+YOVj+6Te6XXQOx7ia10xq'
+);
+const OCR_CORE_ASSETS = Object.freeze({
+  relaxedSimd: asset(
+    `${OCR_CORE_BASE}relaxedsimd-lstm.wasm.js`,
+    '/8lT8Rpy0sk4iWEyUA0rKewXOiWu/nV0JjVCd2vMw2nlpqBsk1/6GttRwex7g/S8'
+  ),
+  simd: asset(
+    `${OCR_CORE_BASE}simd-lstm.wasm.js`,
+    '1PHRxr8cs/w6IDh6HZYHEHS+Li9cfjahWYKnioD1xvjs7wZD20qpwhD2+ZvhDmHU'
+  ),
+  portable: asset(
+    `${OCR_CORE_BASE}lstm.wasm.js`,
+    'ljppwjVnA7rpAU/v9enQiR6pXDStaEAYw9I+7ddiEynJcmDNnjHCmcvizBeO3cSA'
+  ),
 });
 
-export async function fetchOcrAsset({ url, sha384 }, signal) {
-  signal.throwIfAborted();
-  if (typeof GM?.xmlHttpRequest !== 'function') throw new Error('OCR 资源下载 API 不可用');
-  const request = GM.xmlHttpRequest({
-    method: 'GET',
-    url,
-    responseType: 'arraybuffer',
-    anonymous: true,
-    timeout: 60000,
+export const LOCAL_OCR_ASSETS = Object.freeze({
+  worker: OCR_WORKER_ASSET,
+  core: OCR_CORE_ASSETS.portable,
+  language: OCR_LANGUAGE_ASSET,
+});
+
+function supportsSimd(opcode) {
+  if (typeof globalThis.WebAssembly?.validate !== 'function') return false;
+  const header = [0, 97, 115, 109, 1, 0, 0, 0];
+  const types = [1, 6, 1, 0x60, 1, 0x7b, 1, 0x7b];
+  const functions = [3, 2, 1, 0];
+  const body = [0, 0x20, 0, 0xfd, ...opcode, 0x0b];
+  const code = [10, body.length + 2, 1, body.length, ...body];
+  return globalThis.WebAssembly.validate(new Uint8Array([...header, ...types, ...functions, ...code]));
+}
+
+function selectOcrCoreAsset() {
+  if (supportsSimd([0x81, 0x02])) return OCR_CORE_ASSETS.relaxedSimd;
+  if (supportsSimd([0x4d])) return OCR_CORE_ASSETS.simd;
+  return OCR_CORE_ASSETS.portable;
+}
+
+export function fetchOcrAsset(asset, signal, report) {
+  return fetchVerifiedAsset(asset, '验证码识别资源', signal, report);
+}
+
+export function createLoginOcrWorker(signal, options) {
+  const page = unsafeWindow ?? window;
+  const local =
+    globalThis.crypto?.subtle &&
+    typeof GM?.xmlHttpRequest === 'function' &&
+    typeof page.Blob === 'function' &&
+    typeof page.URL?.createObjectURL === 'function';
+  return createLocalOcrWorker(signal, {
+    ...options,
+    assets: local ? { ...LOCAL_OCR_ASSETS, core: selectOcrCoreAsset() } : null,
+    parameters: null,
+    initTimeoutMs: 45000,
   });
-  const abort = () => request.abort?.();
-  signal.addEventListener('abort', abort, { once: true });
-  try {
-    const response = await withAbort(request, signal);
-    signal.throwIfAborted();
-    const bytes = response.response;
-    if (
-      response.status !== 200 ||
-      Object.prototype.toString.call(bytes) !== '[object ArrayBuffer]' ||
-      !bytes.byteLength
-    ) {
-      throw new Error('OCR 资源下载失败');
-    }
-    const digest = await crypto.subtle.digest('SHA-384', bytes);
-    signal.throwIfAborted();
-    if (btoa(String.fromCharCode(...new Uint8Array(digest))) !== sha384) {
-      throw new Error('OCR 资源完整性校验失败');
-    }
-    return bytes;
-  } finally {
-    signal.removeEventListener('abort', abort);
-  }
 }
 
 export async function createLocalOcrWorker(
   signal,
-  { page = unsafeWindow ?? window, loadAsset = fetchOcrAsset, createWorker = createOcrWorker, logger } = {}
+  {
+    page = unsafeWindow ?? window,
+    loadAsset = fetchOcrAsset,
+    createWorker = createOcrWorker,
+    logger,
+    onProgress,
+    assets = LOCAL_OCR_ASSETS,
+    parameters = {
+      tessedit_char_whitelist: '0123456789',
+      tessedit_pageseg_mode: '7',
+    },
+    initTimeoutMs = 90000,
+  } = {}
 ) {
   const controller = new AbortController();
   const cancel = () => controller.abort(signal.reason);
   signal.addEventListener('abort', cancel, { once: true });
   if (signal.aborted) cancel();
-  let timer = setTimeout(() => controller.abort(new Error('OCR 初始化超时')), 90000);
+  let timer = setTimeout(() => controller.abort(new Error('验证码识别组件加载超时')), initTimeoutMs);
   const urls = [];
+  const localUrl = (bytes, type = 'text/javascript') => {
+    const blob = new page.Blob([new page.Blob([bytes])], { type });
+    const url = page.URL.createObjectURL(blob);
+    urls.push(url);
+    return typeof page.vpn_rewrite_url === 'function' ? page.vpn_rewrite_url(url) : url;
+  };
   let worker;
   let pendingWorker;
   let disposed = false;
@@ -82,39 +124,31 @@ export async function createLocalOcrWorker(
   };
   controller.signal.addEventListener('abort', dispose, { once: true });
   try {
-    const assets = await Promise.all(
-      Object.values(LOCAL_OCR_ASSETS).map((asset) => loadAsset(asset, controller.signal))
-    );
     controller.signal.throwIfAborted();
-    for (const [index, bytes] of assets.entries()) {
-      urls.push(
-        page.URL.createObjectURL(
-          new page.Blob([bytes], {
-            type: index === 2 ? 'application/octet-stream' : 'text/javascript',
-          })
-        )
-      );
-    }
-    // Tesseract appends /eng.traineddata.gz to langPath and expects corePath to end in js.
-    // Put those suffixes in fragments so both URLs still resolve to their original Blob.
-    pendingWorker = createWorker('eng', 1, {
-      workerPath: urls[0],
-      workerBlobURL: false,
-      corePath: `${urls[1]}#.js`,
-      langPath: `${urls[2]}#`,
-      cacheMethod: 'none',
+    const options = {
       logger: (message) => {
         if (!disposed && !controller.signal.aborted) logger?.(message);
       },
-    });
+    };
+    if (assets) {
+      const files = await loadVerifiedAssets(assets, controller.signal, {
+        group: 'ocr',
+        label: '验证码识别',
+        loadAsset,
+        onProgress,
+      });
+      controller.signal.throwIfAborted();
+      options.workerPath = localUrl(files.worker);
+      options.workerBlobURL = false;
+      options.corePath = `${localUrl(files.core)}#.js`;
+      options.langPath = `${localUrl(files.language, 'application/octet-stream')}#`;
+      options.cacheMethod = 'none';
+    }
+    pendingWorker = createWorker('eng', 1, options);
     worker = await withAbort(pendingWorker, controller.signal);
-    await withAbort(
-      worker.setParameters({
-        tessedit_char_whitelist: '0123456789',
-        tessedit_pageseg_mode: '7',
-      }),
-      controller.signal
-    );
+    if (parameters) {
+      await withAbort(worker.setParameters(parameters), controller.signal);
+    }
     clearTimeout(timer);
     return {
       async recognize(image) {

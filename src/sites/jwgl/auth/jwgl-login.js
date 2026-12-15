@@ -5,7 +5,7 @@
  *       （requireCredentials/notifyCredentialsProblem，后者 opener=openConfig 对应 CAT_userConfig）、
  *       utils/errors（JWGL_LOGIN_FORM_MISSING + scheduleOperationError）、
  *       sites/jwgl/components/login/captcha-reader（readJwglCaptcha = 1.x GetVerificationCode('Jwgl')）、
- *       libraries/notification（toast/removeToastHandle/installNotification）、utils/console
+ *       libraries/notification（toast/removeToastHandle/updateToastHandle）、utils/console
  * 入口/被谁调用：sites/jwgl/pages/login.page.js（启用 autoLogin 时调）
  *
  * 与 ids-login 主干差异（01 §8.2-6 / B2 决策"过粗不抽 fillAuthForm"）：jwglLogin 走 getElementsByName 同步取框 +
@@ -15,22 +15,22 @@
  *
  * 与 1.x 行为等价点（C5，逐字对齐行 2738-2777）：
  *  - autoLogin 关闭直接 return（1.x 行 2739-2741）
- *  - "自动登录..." info 3 秒 toast（1.x 行 2742）
  *  - requireCredentials('Jwgl') 缺凭证中止（1.x 行 2743-2745 CheckUsernameAndSecret）
  *  - 错误页 div#errors.message 文案为"密码错误"/"账户不存在" → notifyCredentialsProblem（1.x 行 2746-2755，
  *    toast 内 onclick=CAT_userConfig，对应 Jwgl opener=openConfig，见 utils/auth-form + use-credentials-toast）
- *  - "正在识别验证码，首次使用需下载识别模型..." info 0 秒常驻 toast（1.x 行 2757）
  *  - readJwglCaptcha（1.x GetVerificationCode('Jwgl')）+ 取 loginForm.name/password/captcha/loginSubmit
  *    缺则抛 JWGL_LOGIN_FORM_MISSING（1.x 行 2759-2766）
  *  - 填 username/password/captcha + submitButton.click()（1.x 行 2767-2770）
- *  - catch → "验证码识别失败，请手动输入后登录" error 5 秒 toast（1.x 行 2771-2773）
- *  - finally removeToast 识别 toast（1.x 行 2774-2776）
  */
 import { getGMValue } from '../../../config/gm-store.js';
 import { requireCredentials, notifyCredentialsProblem } from '../../../composables/use-credentials-toast.js';
-import { JWGL_LOGIN_FORM_MISSING, scheduleOperationError } from '../../../utils/errors.js';
+import {
+  JWGL_LOGIN_FORM_MISSING,
+  OCR_ENGINE_UNAVAILABLE,
+  scheduleOperationError,
+} from '../../../utils/errors.js';
 import { readJwglCaptcha } from '../components/login/captcha-reader.js';
-import { toast, updateToastHandle, installNotification } from '../../../libraries/notification.js';
+import { toast, updateToastHandle, removeToastHandle } from '../../../libraries/notification.js';
 import { MyConsole } from '../../../utils/console.js';
 
 const console = MyConsole('[教务登录]');
@@ -47,10 +47,6 @@ export async function jwglLogin() {
     return;
   }
 
-  // 1.x 行 2742：装好后弹"自动登录..."提示（installNotification 保证 toast 容器就绪）。
-  installNotification();
-  toast('info', '自动登录...', 3);
-
   // 1.x 行 2743-2745：缺凭证弹 toast 转设置页并中止（1.x CheckUsernameAndSecret；Jwgl opener=openConfig）。
   if (!requireCredentials('Jwgl')) return;
 
@@ -65,11 +61,12 @@ export async function jwglLogin() {
     }
   }
 
-  // 1.x 行 2757：识别常驻 toast（首用时下载 OCR 模型提示）。
-  const recognitionToast = toast('loading', '正在识别验证码，首次使用需下载识别模型，请耐心等待...', 0);
+  const recognitionToast = toast('loading', '正在准备验证码识别…', 0);
+  let recognized = false;
   try {
     // 1.x 行 2759：OCR 识别验证码（GetVerificationCode('Jwgl') → readJwglCaptcha）。
     const verification = await readJwglCaptcha(recognitionToast);
+    recognized = true;
     // 1.x 行 2760-2763：同步取登录表单四字段（getElementsByName / #loginSubmit）。
     const usernameInput = document.getElementsByName('loginForm.name')[0];
     const passwordInput = document.getElementsByName('loginForm.password')[0];
@@ -89,20 +86,29 @@ export async function jwglLogin() {
     fillInput(passwordInput, getGMValue('Jwgl.password'));
     fillInput(captchaInput, verification);
     updateToastHandle(recognitionToast, {
-      type: 'success',
-      title: '验证码识别完成，正在登录',
+      type: 'info',
+      title: '验证码已识别，正在提交教务登录表单',
       progress: null,
       meta: null,
-      duration: 2000,
+      duration: 3000,
     });
     submitButton.click();
     console('已触发教务登录提交，等待页面响应', '', 'info');
   } catch (error) {
     // 1.x 行 2771-2773：识别失败（OCR_* / 表单缺失 / 网络）→ 引导手动输入。
+    if (error?.name === 'AbortError') {
+      removeToastHandle(recognitionToast);
+      return;
+    }
     console('自动填写失败', error, 'error');
+    let title = '验证码识别失败，请手动输入后登录';
+    if (error?.code === OCR_ENGINE_UNAVAILABLE) title = '识别组件加载失败，请手动输入验证码后登录';
+    if (recognized) title = '教务登录表单提交失败，请检查页面后手动登录';
+    if (error?.code === JWGL_LOGIN_FORM_MISSING) title = '教务登录表单加载不完整，请刷新页面或手动登录';
     updateToastHandle(recognitionToast, {
       type: 'error',
-      title: '验证码识别失败，请手动输入后登录',
+      title,
+      description: error?.resourceDetail || '',
       progress: null,
       meta: null,
       duration: 5000,

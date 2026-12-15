@@ -12,7 +12,6 @@
    - ref/computed/onBeforeUpdate 保留；所有设置按模型映射注册深度 watch，经写入队列持久化；
      enforceAutoLoginCredentials 缺凭证自动关 autoLogin；resetFunctionSettings/resetAllSettings 弹
      showConfirmDialog 二次确认；openNativeConfig 调 CAT_userConfig。
-   - 行 4443-4446 mounted：removeToast(部署中) + createToast success → SFC onMounted 内 removeToastHandle + toast。
    - 行 4412-4441 return 字段全暴露给模板（script setup 下 defineExpose 非必须，模板可直接访问 setup 顶层声明）。
 
   vant 注入（02 §5 / SFC 化）：1.x `settings.use(vant)` 整包注入；2.0 SFC 按 import van-* 组件自动局部注册 +
@@ -44,7 +43,7 @@ import {
 import { cloneGMValue, hasLoginCredentials } from '../../../../config/gm-keys.js';
 import { createSettingsWriteQueue } from '../../../../config/settings-write-queue.js';
 import { unsafeWindow as grantedUnsafeWindow } from '#gm';
-import { toast, updateToastHandle, setToastSound } from '../../../../libraries/notification.js';
+import { toast, removeToastHandle, setToastSound } from '../../../../libraries/notification.js';
 import { MyConsole } from '../../../../utils/console.js';
 
 const console = MyConsole('[设置]');
@@ -224,12 +223,12 @@ const resetAllSettings = async () => {
 };
 
 // 1.x 行 4394-4401：打开 ScriptCat 原生配置面板（CAT_userConfig 经 GM grant 注入，1.x 即调全局）。
-const openNativeConfig = () => {
+const openNativeConfig = async () => {
   try {
-    pageWindow.CAT_userConfig?.();
+    await pageWindow.CAT_userConfig();
   } catch (error) {
     console('打开 ScriptCat 原生配置失败', error, 'error');
-    toast('error', '暂时无法打开 ScriptCat 原生配置', 4);
+    toast('error', '无法打开原生配置，请在 ScriptCat 中打开脚本设置', 5);
   }
 };
 
@@ -239,12 +238,7 @@ onBeforeUpdate(() => {
   jwglCustomMenuRefs.value = [];
 });
 
-// 1.x 行 4443-4446 mounted：移除部署中常驻 toast + 弹"设置页面部署完毕"。
-onMounted(() => {
-  if (props.deployToast) {
-    updateToastHandle(props.deployToast, { type: 'success', title: '设置页面部署完毕', duration: 2000 });
-  } else toast('success', '设置页面部署完毕', 2);
-});
+onMounted(() => removeToastHandle(props.deployToast));
 </script>
 
 <template>

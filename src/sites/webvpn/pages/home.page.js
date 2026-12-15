@@ -117,8 +117,8 @@ export async function register() {
     timeout: 15000,
     predicate: (el) => el.textContent.trim().length > 0,
     level: 'error',
-    timeoutMessage: '主页加载超时，请刷新后重试',
-    errorMessage: '主页加载超时，请刷新后重试',
+    timeoutMessage: 'WebVPN 主页加载超时，请刷新页面重试',
+    errorMessage: 'WebVPN 主页工具加载失败，请刷新页面重试',
     duration: 4,
   });
   if (!ready) return; // waitOrToast 已弹 toast，对齐 1.x return。

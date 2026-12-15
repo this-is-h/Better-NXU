@@ -388,6 +388,7 @@ test('attachment OCR forwards numeric progress and suppresses events after manua
     report: (...args) => progress.push(args),
     createWorker: async (_signal, options) => {
       logger = options.logger;
+      options.onProgress({ title: '正在初始化验证码识别引擎', progress: null, meta: '已使用缓存' });
       logger({ status: 'initializing api', progress: '0.4' });
       logger({ status: 'unknown', progress: 0.7 });
       logger({ status: 'recognizing text', progress: 'invalid' });
@@ -404,10 +405,11 @@ test('attachment OCR forwards numeric progress and suppresses events after manua
   });
   assert.equal(await autoDownloadAttachment(f.options), 'manual');
   assert.deepEqual(
-    progress.filter((entry) => entry.length === 3),
+    progress.filter((entry) => entry.length === 4),
     [
-      ['初始化OCR接口', 'info', 0.4],
-      ['识别验证码', 'info', 0.75],
+      ['正在初始化验证码识别引擎', 'info', null, '已使用缓存'],
+      ['正在准备文字识别', 'info', 0.4, '已使用缓存 · 40%'],
+      ['正在识别验证码（1/3）', 'info', 0.75, '75%'],
     ]
   );
 });

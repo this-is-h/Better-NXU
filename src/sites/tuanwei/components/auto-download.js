@@ -2,7 +2,7 @@ import { createLocalOcrWorker } from '../../../libraries/tesseract-local.js';
 import { closeCurrentTab } from '../../../utils/file.js';
 import { isTuanweiDownloadRoute } from '../../../utils/route-guards.js';
 import { withAbort } from '../../../utils/abort.js';
-import { OCR_STATUS_LABELS } from '../../../utils/ocr-progress.js';
+import { createOcrProgress } from '../../../utils/ocr-progress.js';
 import { fetchAttachment, saveAttachment } from './attachment.js';
 
 const BUTTON = 'body > div.code > div > div.code_but > input[type="button"]';
@@ -87,24 +87,27 @@ export async function autoDownloadAttachment({
   button.addEventListener('click', intercept, true);
   page.addEventListener('pagehide', stop, { once: true });
   try {
-    report('正在加载验证码识别组件…');
-    worker = await createWorker(signal, {
-      logger: ({ status, progress }) => {
-        if (signal.aborted || !OCR_STATUS_LABELS[status]) return;
-        const value = Number(progress);
-        if (Number.isFinite(value)) {
-          report(OCR_STATUS_LABELS[status], 'info', Math.min(1, Math.max(0, value)));
-        }
+    let recognitionTitle;
+    report('正在准备验证码识别…');
+    const progressOptions = createOcrProgress(
+      ({ title, meta, progress }) => {
+        if (!signal.aborted) report(title, 'info', progress, meta);
       },
-    });
+      () => recognitionTitle
+    );
+    worker = await createWorker(signal, progressOptions);
     for (let attempt = 0; attempt < 3; attempt++) {
       signal.throwIfAborted();
       if (attempt) {
+        report('正在刷新验证码图片…');
         image.src = new URL(`${IMAGE_PATH}?randnum=${Date.now()}`, url).href;
+      } else {
+        report('正在加载验证码图片…');
       }
       await waitForImage(image, signal);
       const source = image.src;
-      report(`正在识别验证码（${attempt + 1}/3）…`);
+      recognitionTitle = `正在识别验证码（${attempt + 1}/3）`;
+      report(recognitionTitle);
       const result = await withAbort(worker.recognize(snapshot(doc, image)), signal);
       signal.throwIfAborted();
       if (

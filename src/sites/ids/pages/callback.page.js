@@ -13,7 +13,6 @@
  * 1.x idsReLogin 行 2720-2736：
  *   const warning = document.querySelector("#welcome.warn");
  *   if (!warning || !warning.textContent.includes("授权失败")) return;
- *   createToast("info", `请稍候...`); createToast("info", `尝试跳转至正确页面`);
  *   const callback = new URL("https://ids.nxu.edu.cn/authserver/callback");
  *   callback.searchParams.set("code", GetQuery("code") || "");
  *   callback.searchParams.set("state", GetQuery("state") || "");
@@ -45,7 +44,7 @@ function redirectToWeixinScan(query) {
     console('WebVPN.autoReLogin 未开启，跳过微信扫码跳转', '', 'info');
     return;
   }
-  toast('info', '尝试自动登录...');
+  toast('info', '正在前往微信快速登录页…');
   const target = new URL('https://open.weixin.qq.com/connect/qrconnect');
   target.searchParams.set('appid', query.get('appid') || '');
   target.searchParams.set('redirect_uri', 'https://ids.nxu.edu.cn/authserver/callback');
@@ -71,8 +70,6 @@ function redirectToFixedCallback(query) {
     console('未匹配回调修复所需的授权失败提示，跳过自动跳转', { warningFound: Boolean(warning) }, 'info');
     return;
   }
-  toast('info', '请稍候...');
-  toast('info', '尝试跳转至正确页面');
   const callback = new URL('https://ids.nxu.edu.cn/authserver/callback');
   callback.searchParams.set('code', query.get('code') || '');
   callback.searchParams.set('state', query.get('state') || '');
@@ -84,6 +81,7 @@ function redirectToFixedCallback(query) {
     return;
   }
   console('即将跳转至 WebVPN 统一认证回调页', '', 'info');
+  toast('info', '正在返回 WebVPN 继续微信授权…');
   location.href = callbackUrl;
 }
 

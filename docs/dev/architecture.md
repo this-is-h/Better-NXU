@@ -10,7 +10,7 @@ Better NXU 同时增强 WebVPN、统一身份认证、教务系统、信息门�
 - 安装脚本必须保持单文件，不含 SystemJS 或动态 chunk。
 - 依赖 ScriptCat `@run-at document-idle` 的“所有内容加载完成”保证，入口不再重复等待 `readyState`。
 - 运行在 ScriptCat `@inject-into page` 模型下，共享存储域为 `h.nxu`。
-- 当前元数据固定为 18 个 `@match`、16 个 `@grant`、7 个 `@require`、8 个 `@resource`、5 个 `@connect`，并包含完整 `==UserConfig==`。
+- 当前元数据固定为 18 个 `@match`、16 个 `@grant`、6 个 `@require`、7 个 `@resource`、5 个 `@connect`，并包含完整 `==UserConfig==`。
 
 ## 2. 启动与分发
 
@@ -128,13 +128,13 @@ https://webvpn.nxu.edu.cn/<http|https>[-port]/<host-token>/<real-path>
 2. `idsLogin()` 再调用 `isTrustedIdsContext()` 做防御性校验。
 3. 自动登录关闭时，仅在已保存凭证的情况下显示“填入已保存账号”按钮，不自动提交。
 4. 自动登录开启时，检查页面错误、等待输入框、填充账号密码、勾选记住我。
-5. 遇到旧式图形验证码回退用户手动操作；提交后出现的滑块由 `ids/auth/slide-captcha.js` 自动识别（本地 ONNX Worker 缺口检测 + 人类滑动模拟，失败回退手动提示）。`libraries/slider-resources.js` 通过 GM 后台下载固定版本和 SHA384 的 ORT、WASM 与模型；Worker 仅加载 Blob URL 和模型二进制，避免 WebVPN 重写外链。
+5. 旧式图形验证码提示手动输入。提交后出现的滑块由 `ids/auth/slide-captcha.js` 处理，失败时提示手动验证。`libraries/slider-resources.js` 声明 ORT、WASM 与模型的固定版本和 SHA384。Worker 从本地 Blob URL 和模型二进制加载资源。
 6. 二次认证和微信回调由独立 page 处理，避免登录主干承担所有 URL 变体。
 
 ### 教务登录与课表
 
 1. 教务登录读取独立的 `Jwgl.*` 凭证。
-2. Tesseract UMD 仅在验证码识别时从 `@resource` 执行；worker/core/lang 使用固定版本 URL。
+2. Tesseract UMD 在验证码识别时从 `@resource` 执行。`createLoginOcrWorker()` 根据浏览器能力选择一个内嵌 WASM 的 core，与 worker 和语言包一起按需加载。
 3. OCR 初始化最长 45 秒、识别最长 30 秒，任何失败都保留手动输入路径并终止 worker。
 4. 课表页先注入导出栏，再按 `Jwgl.courseBeautify` 重建课程单元格。
 5. 美化和导出共用 `parseCourseCellFromJwgl()`，避免两套解析规则漂移。
@@ -150,7 +150,7 @@ https://webvpn.nxu.edu.cn/<http|https>[-port]/<host-token>/<real-path>
 
 ### 门户 SPA
 
-直连和 WebVPN 代理共用 `sites/portal/pages/hall.page.js`；该 page 在每次 SPA 导航时实时解析 pathname 或代理 realPath，再调用站点内 `runtime/spa-history.js` 的 `patchPortalHistory()` 与 `injectPortalHall()`。history 补丁只安装一次，导航回调存入集合；并发注入通过 in-flight Promise 合并。不能用“页面生命周期永久已注入”标志，因为从 `#/hall` 切走时 Vue 会销毁卡片，切回必须重新注入。
+直连和 WebVPN 代理共用 `sites/portal/pages/hall.page.js`；该 page 在每次 SPA 导航时实时解析 pathname 或代理 realPath，再调用站点内 `runtime/spa-history.js` 的 `patchPortalHistory()` 与 `injectPortalHall()`。history 补丁只安装一次，导航回调存入集合；新导航会取消旧页面上的等待，注入前重新确认 iframe 与路由仍有效。不能用“页面生命周期永久已注入”标志，因为从 `#/hall` 切走时 Vue 会销毁卡片，切回必须重新注入。
 
 ### 文献阅读页
 
@@ -164,15 +164,17 @@ https://webvpn.nxu.edu.cn/<http|https>[-port]/<host-token>/<real-path>
 
 | 类型        | 资源                  | 用途与加载方式                                  |
 | ----------- | --------------------- | ----------------------------------------------- |
-| npm 打包    | Ding 0.0.6            | 原生 DOM 通知、进度与状态切换，保留 MIT 许可    |
+| npm 打包    | Ding 0.0.10           | 原生 DOM 通知、进度与状态切换，保留 MIT 许可    |
 | `data:`     | CAT_userConfig bridge | ScriptCat 配置入口，桥接到真实 page window      |
-| `@require`  | Vue 3.5.45 生产版     | 由 `externalGlobals.vue = 'Vue'` 提供给打包结果 |
+| `@require`  | Vue 3.5.47 生产版     | 由 `externalGlobals.vue = 'Vue'` 提供给打包结果 |
 | `@require`  | snapdom + bridge      | 图片导出                                        |
 | `@require`  | XLSX + bridge         | Excel 导出                                      |
 | `@resource` | Vant CSS              | 只在 Vant 页面幂等注入                          |
 | `@resource` | Tesseract UMD         | 只在 OCR 触发时执行                             |
 | `@resource` | marked + DOMPurify    | 只在关于页解析并消毒 Markdown                   |
 | `@resource` | README + CHANGELOG    | 安装/更新脚本时由 ScriptCat 缓存                |
+
+`libraries/verified-assets.js` 负责滑块和文字识别的静态文件。每次使用前按当前页面来源从 CacheStorage 读取并核对 SHA384。缺少文件或摘要不符时由 GM 匿名下载该文件，首选地址失败后尝试备用地址。缓存不可用时直接下载。通知按实际阶段更新，下载进度由 GM 提供。
 
 远程可执行资源和样式必须固定版本并带 SHA384。README/CHANGELOG 是唯一允许跟随 `main` 且无摘要的例外，因为它们不是代码，写入 DOM 前仍必须消毒。两项 Markdown 由持续同步 GitHub 主仓库的 [Gitee 镜像 `thisish/Better-NXU`](https://gitee.com/thisish/Better-NXU) 提供，以改善国内访问稳定性。
 

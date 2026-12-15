@@ -3,8 +3,28 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { toast as ding } from '@yusufceng1z/ding';
 
-const { toast, updateToastHandle, removeToastHandle, toastPromise } =
+const gm = {};
+document[globalThis.__MONKEY_WINDOW_KEY__] = { GM: gm };
+const { toast, updateToastHandle, removeToastHandle, toastPromise, betterNXUVersionClick } =
   await import('../src/libraries/notification.js');
+
+test('version notifications distinguish a rate limit from an unavailable quote', async (t) => {
+  const show = t.mock.method(ding, 'show', () => 'quote');
+  for (const response of [
+    { status: 429 },
+    { status: 503 },
+    { status: 200, responseText: '<html>' },
+    { status: 200, responseText: JSON.stringify({ hitokoto: '示例内容', from: '示例来源' }) },
+  ]) {
+    gm.xmlHttpRequest = async () => response;
+    await betterNXUVersionClick();
+  }
+  assert.deepEqual(
+    show.mock.calls.map(({ arguments: args }) => args[1]),
+    ['一言请求过于频繁，请稍后再试', '一言暂时不可用，请稍后重试', '一言暂时不可用，请稍后重试', '示例内容']
+  );
+  assert.equal(show.mock.calls.at(-1).arguments[2].description, '示例来源');
+});
 
 test('notifications preserve live mute while the saved sound setting is still stale', () => {
   const source = readFileSync(new URL('../src/libraries/notification.js', import.meta.url), 'utf8');
@@ -112,12 +132,39 @@ test('native progress updates are quiet and morph the existing toast only once a
   assert.equal(ding.getState().toasts.length, 0);
 });
 
-test('native caller ownership prevents late progress from replacing a newer notification', (t) => {
+test('a previous task cannot update or dismiss a newer notification', (t) => {
   nativeLifecycle(t);
   const handle = toast('loading', '旧任务', 0);
   toast('info', '新消息');
   updateToastHandle(handle, { type: 'success', title: '旧任务完成' });
+  removeToastHandle(handle);
+  t.mock.timers.tick(450);
+  assert.equal(ding.getState().toasts.length, 1);
   assert.equal(ding.getState().toasts.at(-1).title, '新消息');
+  assert.equal(ding.getState().toasts[0].phase, 'open');
+});
+
+test('timed notifications count only visible time', (t) => {
+  nativeLifecycle(t);
+  const setHidden = (hidden) => {
+    document.hidden = hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  t.after(() => {
+    setHidden(false);
+    delete document.hidden;
+  });
+  toast('info', '已加载课表', 3);
+  t.mock.timers.tick(450);
+  t.mock.timers.tick(1000);
+  setHidden(true);
+  t.mock.timers.tick(6000);
+  assert.equal(ding.getState().toasts[0].phase, 'open');
+  setHidden(false);
+  t.mock.timers.tick(1999);
+  assert.equal(ding.getState().toasts[0].phase, 'open');
+  t.mock.timers.tick(1);
+  assert.equal(ding.getState().toasts[0].phase, 'closing');
 });
 
 test('native promise notifications morph to success or error and preserve promise settlement', async (t) => {
