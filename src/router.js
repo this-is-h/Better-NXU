@@ -7,7 +7,7 @@
  * 加载模型：所有 page 使用静态 import，构建保持一个无需额外运行时的用户脚本文件。
  *
  * 须保留的 1.x 判定形态（当前路由约束见 docs/dev/architecture.md）：
- *  - `202.201.128.234` 使用精确 hostname，端口不影响匹配（B6 入表时）。
+ *  - 教务备用地址按主机和端口匹配。
  *  - `open.weixin.qq.com` 须 URL 含 `nxu.edu` 守卫才命中（1.x 行 2354）。
  *  - `tuanwei.nxu.edu.cn` 仅附件下载端点启用验证码识别与下载。
  *  - `sslvpn.nxu.edu.cn`：/h/settings、/h/about 命中（设置/关于仅 sslvpn，需求4）；其它 path 不命中。
@@ -41,31 +41,13 @@ import { isWebVpnRealHost, WEBVPN_HOST_TOKENS } from './utils/webvpn-url.js';
 import { LIBRARY_READER_PLATFORMS, resolveLibraryReader } from './utils/library-reader.js';
 import { createLibraryReaderRegistration } from './composables/library-reader.js';
 import {
+  isJwglSite,
   isWebVpnIdsLoginRoute,
   isWebVpnIdsReAuthRoute,
   isWebVpnToolsRoute,
   isWebVpnFailedRoute,
   isTuanweiDownloadRoute,
 } from './utils/route-guards.js';
-
-/**
- * 判当前是否为 jwgl 教务系统任意一种命中形态（直连 jwgl.nxu.edu.cn / IP 202.201.128.234 含端口变体 /
- * webvpn 代理 jwgl）。1.x 行 2366/2485/2570 三处分发共用同一段语义；2.0 统一供 jwgl 四 page 的 test 复用。
- * @returns {boolean}
- */
-function isJwglSite(ctx) {
-  // hostname 不含端口，教务域名和 IP 均精确比较。
-  if (ctx.host === 'jwgl.nxu.edu.cn' || ctx.isJwglIp) return true;
-  // webvpn 代理：realHost 为 jwgl.nxu.edu.cn 或 202.201.128.234（1.x 行 2366 isWebVpnRealHost 二选一）。
-  if (
-    ctx.isWebvpn &&
-    (isWebVpnRealHost(ctx.vpnContext, 'jwgl.nxu.edu.cn') ||
-      isWebVpnRealHost(ctx.vpnContext, '202.201.128.234'))
-  ) {
-    return true;
-  }
-  return false;
-}
 
 /**
  * 取当前页用于 jwgl 页面区分的"路径串"：webvpn 代理下用 realPath（被代理真实路径），直连/IP 用整 Url 子串
@@ -115,8 +97,7 @@ const JUDGE_TABLE = [
     test: (c) => c.host === 'sslvpn.nxu.edu.cn' && c.path === '/h/about',
   },
 
-  // === jwgl：教务系统四种页面 × 三种命中形态（直连 jwgl.nxu.edu.cn / IP 202.201.128.234 含端口变体 /
-  //   webvpn 代理 jwgl），共用同一组 page 模块（见 docs/dev/architecture.md）===
+  // === jwgl：教务域名、备用 IP 和 WebVPN 代理共用一组页面 ===
   // login：path/realPath 含 index.action 或 login.action，且精确为这两种之一（不命中 home/courseTable 的
   //  cas.action/home.action/courseTableForStd.action——但为与 1.x webvpn 行 2369 `realPath.indexOf` 同形，
   //  且与直连/IP 行 2487/2572 `Path == '/index.action'` 同形，混合用两种 mild 子串/严格匹配）。等价简写：

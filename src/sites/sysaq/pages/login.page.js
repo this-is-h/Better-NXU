@@ -14,6 +14,7 @@
  */
 import { installNotification, toast } from '../../../libraries/notification.js';
 import { MyConsole } from '../../../utils/console.js';
+import { waitForLoginControl } from '../auth/wait-for-login-control.js';
 
 const console = MyConsole('[sysaq.login]');
 
@@ -24,17 +25,10 @@ export async function register() {
   installNotification();
   console('进入实验室安全教育平台登录页');
 
-  const button = document.evaluate(
-    "//button[.//span[contains(., '点击登录')]]",
-    document,
-    null,
-    XPathResult.FIRST_ORDERED_NODE_TYPE,
-    null
-  ).singleNodeValue;
-  if (!button) {
-    console('未找到“点击登录”按钮，停止自动跳转，请手动登录', '', 'warn');
-    return;
-  }
+  const { control, pathname, timedOut } = await waitForLoginControl('button', '点击登录');
+  if (window.location.pathname !== pathname) return;
+  if (timedOut) console('未找到“点击登录”按钮，停止自动跳转，请手动登录', '', 'warn');
+  if (!control) return;
 
   toast('info', '正在前往实验室安全教育平台登录页…', 3);
   console('识别到"点击登录"按钮，自动跳转认证页');

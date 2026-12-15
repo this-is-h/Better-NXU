@@ -11,7 +11,7 @@
 ### `src/context.js`
 
 - `initContext()`：首次调用时解析 URL、WebVPN 真实站点和 `GM_info`，以后返回同一对象。
-- `isJwglIp` 只接受精确的 `202.201.128.234` hostname；端口不参与主机判断，相似域名不会命中。
+- `isJwglIp` 和 WebVPN 教务路由共用 `isJwglBackup()` 精确匹配备用 IP。`202.201.128.234` 兼容任意端口，其余备用 IP 限定在 `8080` 至 `8083`。
 - `getContext()`：取得已初始化上下文；过早调用会抛错。因此 page 不应在模块顶层调用它，应放在 `register()` 或事件处理函数中。
 - `_resetContextForTest()`：仅测试使用。
 
@@ -244,6 +244,8 @@ UI 应优先按 `error.code` 分流，`message` 用于用户提示和诊断，�
 
 - `pages/home.page.js`：在原首页叠加版本弹窗、菜单和卡片组。
 - `components/home/*`：抢课、自定义工具、自定义站点、菜单和搜索浮球。
+- `components/home/use-course-grab.js` 维护当前页面的抢课 IP、检测状态和 8 张卡片。组件挂载后通过 WebVPN 并行请求每个 IP 的 `8080/index.action`，超时为 3 秒。只有成功响应的最终地址仍指向同一 IP 和端口才会采用。首个成功响应、手动选择或组件卸载都会取消其余请求。
+- 修改 `src/utils/jwgl-backup.js` 中的 `DEFAULT_JWGL_BACKUP_IP` 可切换 WebVPN 首页和信息门户的默认 IP。候选地址来自 `src/utils/webvpn-url.js` 的 `JWGL_BACKUP_TOKENS`。增删地址时同步检查 `scripts/verify-meta.mjs` 的匹配列表。
 - `pages/tools.page.js` + `ToolsApp.vue`：接管工具页。
 - `components/tools/teacher-search.js`：导出 `searchTeachers(name, page, options)`，执行可取消、带超时的分页 XML 教师查询。
 - `components/tools/use-teacher-search.js`：管理教师查询的滚动批次、单次预取、加载状态、失败续传与旧请求/等待取消，每批最多请求 3 页，批内间隔 200ms，批间延时 1 秒。
@@ -261,7 +263,7 @@ UI 应优先按 `error.code` 分流，`message` 用于用户提示和诊断，�
 - `portal/components/hall-injector.js`：等待门户 iframe 和应用列表，注入四组卡片；按 DOM id 幂等且合并并发。
 - `sslvpn/pages/settings.page.js`：接管并挂载设置页。
 - `sslvpn/pages/about.page.js`：读取资源、接管并挂载关于页。
-- `sysaq/pages/login.page.js`、`sysaq/pages/auth.page.js`：分别查找并点击实验室安全平台的登录和统一身份认证入口。
+- `sysaq/pages/login.page.js` 识别登录按钮后在当前路径追加 `login`，保留 WebVPN 前缀、查询参数和片段。`sysaq/pages/auth.page.js` 点击统一身份认证链接。两页共用 `sysaq/auth/wait-for-login-control.js`，最多等待 15 秒，用户手动登录或离开当前路径后停止等待。
 - `weixin/pages/fast-login.page.js`：快速登录参数和按钮。
 - `pingjiao/pages/notify.page.js`：仅提示自动评教未实现。
 - `tuanwei/pages/download.page.js`：读取开关、保证同页单次运行，统一用通知适配器显示 toast（单条常驻进度，成功/失败/手动接管时替换，离页清理）；`components/auto-download.js` 处理识别、三次上限与手动接管，`components/attachment.js` 校验附件并等待下载回调。

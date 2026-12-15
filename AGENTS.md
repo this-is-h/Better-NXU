@@ -12,6 +12,7 @@ Read the linked architecture, development, and security documents when the task 
 Mandatory repository rules:
 
 - Inspect `git status --short --branch` before editing. Preserve unrelated or pre-existing changes; never reset, clean, restore, or overwrite work of uncertain ownership.
+- Create and switch branches, develop, test, and build in the current checkout by default. Use a separate Git worktree only when the user requests it or the task requires isolation. Local builds routinely change `dist`. Rebuild those artifacts in place without creating a worktree, committing, or stashing solely for generated differences.
 - Keep changes scoped to the requested task. Update direct tests, migrations, user/developer documentation, and `CHANGELOG.md` when the change requires them.
 - Use pnpm and keep `pnpm-lock.yaml` as the only dependency lock file.
 - Do not commit `dist` in ordinary changes or PRs. GitHub Actions builds and commits release artifacts after merge to `main`.

@@ -70,6 +70,8 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    outputs:
+      checksums: ${{ steps.artifacts.outputs.checksums }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,6 +101,15 @@ jobs:
       - name: Check and build
         run: pnpm check
 
+      - name: Record verified checksums
+        id: artifacts
+        run: |
+          {
+            echo 'checksums<<EOF'
+            sha256sum dist/better-nxu.user.js dist/better-nxu.meta.js
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: check
@@ -123,14 +134,19 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build verified commit
-        run: pnpm build && node scripts/verify-meta.mjs
+        run: pnpm build
+
+      - name: Compare both files with the checked build
+        env:
+          CHECKSUMS: ${{ needs.check.outputs.checksums }}
+        run: sha256sum --check --strict <<< "$CHECKSUMS"
 
       - name: Commit dist back to repo
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # dist 被 .gitignore 忽略，须 -f 强制加入（产物永久跟踪，供线上安装/更新）。
-          git add -f dist
+          git add -f dist/better-nxu.user.js dist/better-nxu.meta.js
           if git diff --cached --quiet; then
             echo "dist 无变化，跳过提交"
           else

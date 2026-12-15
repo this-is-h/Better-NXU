@@ -5,7 +5,7 @@
  * 入口/被谁调用：vite-plugin-monkey 由此文件作为脚本入口打包（vite.config.js entry）
  *
  * 流程：initContext() → resolveRoute() → 命中则 register()。
- * ScriptCat 的 `@run-at document-idle` 已保证所有内容加载完成，无需在入口重复等待。
+ * ScriptCat 在 `document-idle` 注入，动态控件由对应页面等待。
  */
 import { MyConsole } from './utils/console.js';
 import { initContext } from './context.js';

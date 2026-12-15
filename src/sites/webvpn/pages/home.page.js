@@ -78,7 +78,7 @@ function titleCard(title, id) {
   content.className = 'block-group__content';
   group.appendChild(h1);
   group.appendChild(content);
-  return { group, content };
+  return { group, content, heading: h1 };
 }
 
 /**
@@ -204,9 +204,9 @@ export async function register() {
   if (mainDiv) {
     // 1.x 行 2968-2987：抢课备用 → titleCard('抢课备用网址','classes') + CourseGrabCard.vue。
     if (getGMValue('WebVPN.courseGrab')) {
-      const { group, content } = titleCard('抢课备用网址', 'classes');
+      const { group, content, heading } = titleCard('抢课备用网址', 'classes');
       mainDiv.prepend(group);
-      mountCardGroup(content, 'better-nxu-coursegrab-host', CourseGrabCard);
+      mountCardGroup(content, 'better-nxu-coursegrab-host', CourseGrabCard, { heading, menuTarget: rtEl });
     }
     // 1.x 行 2990-3008：H - 小工具 → titleCard('H - 小工具','h-tools') + CustomToolCard.vue。
     if (getGMValue('WebVPN.customTool')) {

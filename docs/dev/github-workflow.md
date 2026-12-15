@@ -59,6 +59,12 @@ git log -10 --oneline
 - `.github/workflows/build.yml` 的触发条件、权限和发布行为。
 - 改动是否涉及 `vite.config.js` 元数据、GM 配置、远程资源或用户数据兼容。
 
+### 工作区选择与构建产物
+
+默认在当前项目目录创建或切换主题分支，完成开发、测试和构建。仅在用户明确要求或任务确实需要隔离时使用独立工作区（`git worktree`），例如需要同时运行两个分支，或在当前目录切换分支会覆盖必须保留的源码改动。
+
+`dist/better-nxu.user.js` 和 `dist/better-nxu.meta.js` 由构建生成，本地版本与远端存在差异属于正常现象。仅有这两个文件的构建差异时，直接在当前目录继续工作，按需运行 `pnpm build` 或 `pnpm check` 重新生成。无需为此创建独立工作区、提交产物或执行 `git stash`。
+
 ### 脏工作区处理
 
 仓库可能故意保留未提交工作。此时：
@@ -454,10 +460,10 @@ pnpm check
 当前执行顺序为：
 
 ```text
-Markdown 结构与本地链接检查（pnpm docs）
+Markdown 结构与本地链接检查（pnpm run docs）
   -> ESLint 静态检查（pnpm lint）
-  -> Node 测试（pnpm test）
-  -> Vite 生产构建
+  -> Node 测试（含开发服务与发布构建逐字节比较、脚本局部 GM API 验证）
+  -> Vite 生产构建（pnpm build）
   -> metadata、权限、资源摘要、UserConfig、单文件约束校验
   -> 输出原始/gzip 体积（不设固定上限）
 ```
@@ -488,7 +494,7 @@ Markdown 结构与本地链接检查（pnpm docs）
 - 命令、路径、版本和工作流名称与仓库一致。
 - Markdown 代码围栏完整，无尾随空格或冲突标记。
 - 标题从 H1 开始且不跳级，文件内标题锚点有效。
-- `pnpm docs` 与 `git diff --check` 通过。
+- `pnpm run docs` 与 `git diff --check` 通过。
 
 ## 10. 创建 Pull Request
 
@@ -615,7 +621,7 @@ pnpm check
 
 ## 15. 合并后构建与发布
 
-PR 合并到 `main` 后，GitHub Actions 会重新运行 `pnpm check`。成功后 `publish` job 再次构建和校验，并由 `github-actions[bot]` 强制加入被 `.gitignore` 忽略的：
+PR 合并到 `main` 后，GitHub Actions 会重新运行 `pnpm check` 并记录两个构建文件的 SHA-256。`publish` 任务对同一提交执行 `pnpm build`，逐个核对 SHA-256。任一文件不同都会终止发布。校验通过后，`github-actions[bot]` 只提交以下文件。
 
 ```text
 dist/better-nxu.user.js
