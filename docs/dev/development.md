@@ -42,7 +42,7 @@ Node 要求 `^22.22.1 || >=24.0.0`。推荐 Node 22，与 CI 一致。
 
 1. 运行 `pnpm dev:build`，等待首次构建完成；一次性验证也可运行 `pnpm build`。
 2. 在 ScriptCat 中停用 `server:Better NXU` 开发脚本，安装或更新 `dist/better-nxu.user.js`，仅启用这一份 Better NXU。
-3. 完整刷新原来的 zylib 阅读页，确认不再请求 `__vite-plugin-monkey.entry.js`，并检查“已开启复制”、选区复制及知网滑块。
+3. 完整刷新原来的 zylib 阅读页，确认不再请求 `__vite-plugin-monkey.entry.js`，并检查自动复制提示、选区复制及知网滑块。
 4. 修改源码后等待重新构建完成，再将新产物更新到 ScriptCat 并刷新页面。`dev:build` 只监视并构建，不会自动更新 ScriptCat 中的脚本，也不提供 HMR。
 
 保留 zylib 的 Service Worker，它也是正常访问阅读资源的代理组件。构建脚本的主程序为单文件 IIFE，由 ScriptCat 注入，无需页面加载 Vite 模块；原有 `@require`、`@resource` 和 GM 作用域约定保持不变。

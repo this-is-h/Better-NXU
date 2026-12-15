@@ -41,32 +41,24 @@ export function setToastSound(enabled) {
   dingToast.configure({ sound: enabled });
 }
 
-/**
- * 点击版本号弹一言——1.x 行 2901-2912 用 fetch 被沙箱拦；2.0 改用官方 Promise API GM.xmlHttpRequest。
- * 失败时 toast 兜底（1.x 行 2911 行为保留）。
- */
-export function betterNXUVersionClick() {
-  if (typeof GM?.xmlHttpRequest !== 'function') {
-    toast('warning', '一言暂时不可用，请稍后重试', 3);
-    return;
-  }
-  void GM.xmlHttpRequest({
-    method: 'GET',
-    url: 'https://v1.hitokoto.cn/',
-    // @connect v1.hitokoto.cn 已在头部声明，沙箱下放行跨域。
-  })
-    .then((response) => {
-      try {
-        const json = JSON.parse(response.responseText);
-        const text = json?.hitokoto ? `${json.hitokoto}\n——${json.from || ''}` : '之前点的太快啦，请稍后重试';
-        toast('info', text, 3);
-      } catch {
-        toast('info', '之前点的太快啦，请稍后重试', 3);
-      }
-    })
-    .catch(() => {
-      toast('warning', '一言暂时不可用，请稍后重试', 3);
+export async function betterNXUVersionClick() {
+  try {
+    const response = await GM.xmlHttpRequest({
+      method: 'GET',
+      url: 'https://v1.hitokoto.cn/',
+      timeout: 10000,
     });
+    if (response.status === 429) {
+      toast('info', '一言请求过于频繁，请稍后再试', 3);
+      return;
+    }
+    if (response.status !== 200) throw new Error('一言请求失败');
+    const { hitokoto, from } = JSON.parse(response.responseText);
+    if (!hitokoto?.trim()) throw new Error('一言内容为空');
+    toast('info', hitokoto, 5, { description: from || '' });
+  } catch {
+    toast('warning', '一言暂时不可用，请稍后重试', 3);
+  }
 }
 
 /** duration 沿用调用方的秒数；options 使用 Ding 原生选项。 */

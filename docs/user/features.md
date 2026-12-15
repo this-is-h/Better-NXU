@@ -53,7 +53,7 @@ H 小工具可直接通过 `https://webvpn.nxu.edu.cn/h/tools` 打开；也兼�
 
 ### 知网/万方自由复制
 
-直连、校园网 zylib 认证入口或 WebVPN 打开以下阅读页时，脚本会提示“已开启复制”。选中文字并松开鼠标后，文本自动写入剪贴板：
+通过直连、校园网 zylib 认证入口或 WebVPN 打开以下阅读页时，脚本会提示选中文字后自动复制。若剪贴板不可用，页面会提示手动复制。
 
 - 知网 `kns.cnki.net`、`www.cnki.net` 的 `/reader/xml` 和 `/xmlRead/trialRead` 阅读页。
 - 万方 `f.wanfangdata.com.cn` 的 `/online/pc/periodical_html` 阅读页。

@@ -30,8 +30,7 @@ const console = MyConsole('[use-app-page]');
  *   1. document.body.replaceChildren() 清空（1.x 行 3750 等）
  *   2. document.title = title（1.x 行 3751 等）
  *   3. installNotification()（= 1.x addToast+GM_addStyle(ToastCss)+绑 createToast/removeToast，行 3755-3761）
- *   5. deploy 常驻 toast（1.x `createToast("info","请等待工具部署",0)` 行 3763/4467/4912）——返 toast 句柄，调用方
- *      部署完成后可 removeToastHandle 取消
+ *   5. 返回加载通知的句柄，调用方在页面挂载后关闭或更新通知。
  *   6. extraSetup?.() 页面专属注入回调（about 的 github-markdown-css+marked、tools/settings 的 GM_addStyle 全局样式）
  *   7. 挂 <div id> 容器到 body（1.x GM_addElement(body,'div',{id})，行 3768/4473/4914）
  *   返回 mountEl 供调用方 Vue.mount / 后续操作。
@@ -40,11 +39,11 @@ const console = MyConsole('[use-app-page]');
  *          extraSetup?:(args:{mountEl:Element}) => void}} options
  *   - id: 挂载容器 id（settings / about / tools 等）
  *   - title: document.title（1.x 形如 `脚本设置 - H`）
- *   - deployMessage: 部署中常驻 toast 文案（默认 `请等待工具部署`，1.x 行 3763/4467/4912）
+ *   - deployMessage: 页面加载时的提示文案
  *   - extraSetup: 页面专属额外初始化回调（在挂容器前调用，可参 mountEl）。如 about 页注入 markdown-css+marked。
  * @returns {{mountEl:HTMLDivElement, deployToast:*}} mountEl=挂载容器，deployToast=部署中 toast 句柄
  */
-export function mountAppPage({ id, title, deployMessage = '请等待工具部署', extraSetup } = {}) {
+export function mountAppPage({ id, title, deployMessage = '正在加载页面…', extraSetup } = {}) {
   // 1. 清空 body（1.x 行 3750/4453/4898）。
   document.body.replaceChildren();
   // 2. 设标题（1.x 行 3751/4454/4899）。

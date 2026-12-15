@@ -17,7 +17,6 @@
  *    mountAppPage 一站完成（extraSetup 注入 settings 样式 = 1.x 行 3769-3939 的 GM_addStyle 块）。
  *  - 行 3940-4207 settings_template → 抽到 SettingsPanel.vue（SFC，<template> 逐字保留三分组+功能区+重置+原生入口+空状态）。
  *  - 行 4208-4447 Vue.createApp({template,setup,mounted}).use(vant).mount('#settings') → mountVueApp 挂 SFC。
- *  - 行 4443-4446 mounted removeToast(部署 toast)+createToast success → SFC onMounted 内 removeToastHandle+toast。
  *
  * vant 注入（02 §5 / SFC 化）：1.x `settings.use(vant)` 整包注入是为内联模板 van-* 组件注册与函数式
  *  `vant.showConfirmDialog`；2.0 SFC 后 van-* 经按需 import 注册、函数式 API 经 `import {showConfirmDialog} from 'vant'`
@@ -70,7 +69,7 @@ export async function register() {
     id: 'settings', // 复用 mountAppPage 已建的 #settings 容器
     rootProps: {
       scriptVersion: ctx.version, // 1.x 行 4413 scriptVersion: Version
-      deployToast, // SFC onMounted 末 removeToastHandle(deployToast) + 弹 success（1.x 行 4444-4445）
+      deployToast,
     },
   });
 }

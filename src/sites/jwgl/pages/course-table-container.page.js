@@ -9,6 +9,8 @@ export async function register() {
   console('进入课表容器页');
   const iframe = await waitOrToast('#contentListFrame', {
     timeout: 15000,
+    timeoutMessage: '课表加载超时，请刷新教务课表页重试',
+    errorMessage: '课表高度无法自动调整，请在原页面查看课表',
     level: 'warning',
     duration: 4,
   });

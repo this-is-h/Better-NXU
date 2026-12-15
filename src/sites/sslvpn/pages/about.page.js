@@ -57,7 +57,7 @@ export async function register() {
     rootProps: {
       aboutMd,
       updateMd,
-      deployToast, // SFC onMounted 末 removeToastHandle(deployToast) + 弹 success 提示（1.x 行 4766-4767）
+      deployToast,
     },
   });
 }

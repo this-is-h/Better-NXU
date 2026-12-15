@@ -19,7 +19,7 @@ test('missing credentials offer a native Ding action without HTML or inline hand
   const [type, title, options] = show.mock.calls[0].arguments;
   assert.equal(type, 'error');
   assert.equal(title, '账号密码未配置');
-  assert.equal(options.description, '请前往配置相关信息');
+  assert.match(options.description, /WebVPN.*账号和密码.*手动登录/);
   assert.equal(options.action.label, '前往配置');
   options.action.onClick();
   assert.deepEqual(opened, [['https://sslvpn.nxu.edu.cn/h/settings', { active: true }]]);
@@ -30,6 +30,7 @@ test('JWGL credential errors retain the ScriptCat settings action', (t) => {
   notifyCredentialsProblem('Jwgl', 0);
   const options = show.mock.calls[0].arguments[2];
   assert.equal(show.mock.calls[0].arguments[1], '账号密码配置错误');
+  assert.match(options.description, /教务系统.*账号和密码/);
   assert.equal(options.duration, 0);
   options.action.onClick();
   assert.equal(nativeOpens, 1);

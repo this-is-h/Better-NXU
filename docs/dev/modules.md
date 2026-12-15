@@ -166,7 +166,7 @@ UI 应优先按 `error.code` 分流，`message` 用于用户提示和诊断，�
 ## 5. `src/composables`
 
 - `use-vue-app.js#mountVueApp(options)`：确保挂载容器、可选注入 Vant CSS、调用 Vue `createApp` 并挂载。认证轻量组件传 `useVantStyles: false`。
-- `use-app-page.js#mountAppPage(options)`：接管独立页面，清空 body、设置标题、安装通知/Vant CSS、创建部署 toast 和挂载点，返回 `{ mountEl, deployToast }`。
+- `use-app-page.js#mountAppPage(options)` 接管独立页面，清空 body、设置标题、安装通知与 Vant CSS、创建加载提示和挂载点，返回 `{ mountEl, deployToast }`。
 - `use-wait-or-toast.js#waitOrToast(selector, options)`：将 `waitForElement` 的异常转为指定 toast，成功返回元素，失败返回 `null`；用于不需要额外异常清理的页面等待流程。
 - `use-credentials-toast.js#requireCredentials(host)`：校验 `WebVPN` 或 `Jwgl` 凭证，缺失时提示并返回 `false`。
 - `use-credentials-toast.js#notifyCredentialsProblem(host, duration)`：提示已保存凭证错误。

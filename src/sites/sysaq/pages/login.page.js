@@ -36,7 +36,7 @@ export async function register() {
     return;
   }
 
-  toast('success', '自动登录…', 3);
+  toast('info', '正在前往实验室安全教育平台登录页…', 3);
   console('识别到"点击登录"按钮，自动跳转认证页');
   const url = new URL(window.location.href);
   url.pathname = url.pathname.replace(/\/$/, '') + '/login';

@@ -5,11 +5,13 @@ import { toast as ding } from '@yusufceng1z/ding';
 test.beforeEach((t) => t.mock.method(ding, 'show', () => 'fixture-toast'));
 
 const copied = [];
+let clipboard = (text) => copied.push(text);
 document[globalThis.__MONKEY_WINDOW_KEY__] = {
-  GM_setClipboard: (text) => copied.push(text),
+  GM_setClipboard: (text) => clipboard(text),
   unsafeWindow: {},
 };
 const { installReaderCopy } = await import('../src/composables/reader-copy.js');
+const { writeClipboardText } = await import('../src/utils/clipboard.js');
 
 test('reader copy is idempotent, preserves styles and ignores synthetic or empty selections', () => {
   const listeners = new Map();
@@ -63,4 +65,23 @@ test('reader copy is idempotent, preserves styles and ignores synthetic or empty
   listeners.get('pagehide').callback({ persisted: false });
   assert.equal(listeners.size, 0);
   assert.equal(removed, true);
+});
+
+test('clipboard writes handle synchronous and asynchronous userscript results', async (t) => {
+  const original = clipboard;
+  t.after(() => {
+    clipboard = original;
+  });
+  for (const failure of [
+    () => false,
+    () => {
+      throw new Error('unavailable');
+    },
+    () => Promise.reject(new Error('unavailable')),
+  ]) {
+    clipboard = failure;
+    assert.equal(await writeClipboardText('sample'), false);
+  }
+  clipboard = () => {};
+  assert.equal(await writeClipboardText('sample'), true);
 });

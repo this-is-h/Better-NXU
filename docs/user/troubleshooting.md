@@ -188,7 +188,7 @@ OCR 不是安全验证绕过，只是读取当前页面验证码，准确率受�
 
 该功能匹配直连、校园网 zylib 和 WebVPN 代理的指定 HTML/XML 阅读路径：知网 `kns.cnki.net`/`www.cnki.net` 的 `/reader/xml`、`/xmlRead/trialRead`，以及万方 `f.wanfangdata.com.cn/online/pc/periodical_html`。zylib 阅读地址必须包含有效且唯一的 `__proto__`、`__host__` 参数，或使用指向阅读页的 `/-----https://目标主机/路径` 入口。PDF 阅读器、普通详情页、图片和其他路径不会触发。
 
-进入支持页面时应看到“已开启复制”提示。浏览器或系统拒绝剪贴板权限时，检查 ScriptCat 的 `GM_setClipboard` 权限。无选区或只点击不拖选不会复制。
+进入支持页面时会看到自动复制提示。若提示手动复制，请检查 ScriptCat 的 `GM_setClipboard` 权限。无选区或只点击不拖选不会复制。
 
 ## 18. 自动关闭失败页无效
 

@@ -52,6 +52,8 @@ export async function register() {
     // 1.x 行 2596-2598：等待快登容器内出现按钮。
     const container = await waitOrToast('.js_quick_login', {
       predicate: (element) => element.querySelector('button'),
+      timeoutMessage: '微信快速登录入口加载超时，请扫码登录',
+      errorMessage: '无法加载微信快速登录入口，请扫码登录',
       level: 'error',
       duration: 4,
     });
@@ -60,6 +62,8 @@ export async function register() {
     const visible = await waitOrToast('.js_quick_login', {
       timeout: 10000,
       predicate: (element) => element.style.display !== 'none',
+      timeoutMessage: '微信快速登录入口未显示，请扫码登录',
+      errorMessage: '微信快速登录暂时不可用，请扫码登录',
       level: 'error',
       duration: 4,
     });
@@ -69,6 +73,6 @@ export async function register() {
   } catch (error) {
     console('微信快速登录中止，请手动操作', error, 'error');
     // 1.x 行 2604-2606：点击失败提示手动操作。
-    toast('error', error.message || '微信登录入口加载失败，请手动操作', 4);
+    toast('error', '微信快速登录未完成，请扫码登录', 4);
   }
 }
