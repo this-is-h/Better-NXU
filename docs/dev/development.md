@@ -273,4 +273,4 @@ pnpm check
 - `CHANGELOG.md` 按 Keep a Changelog 记录用户可见变化。
 - 没有修改现有 GM 键语义或遗失配置迁移。
 
-`.github/workflows/build.yml` 在 `main` 的相关路径变化时运行 `pnpm check`，成功后将 `dist` 强制提交回 `main`。仓库分支保护必须允许该 bot 行为，否则应改用 Release/Artifact；不要让 CI 静默失败后仍发布旧产物。完整的 PR 审查、合并和合并后检查见 [GitHub 协作开发规范](github-workflow.md)。
+合并后，GitHub Actions 对 `main` 执行 `pnpm check`，再独立构建并比较两个文件的 SHA-256。只有两个文件都与检查通过的产物一致时，才会回写 `main`。详见 [GitHub 协作开发规范](github-workflow.md)。

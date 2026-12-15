@@ -621,7 +621,7 @@ pnpm check
 
 ## 15. 合并后构建与发布
 
-PR 合并到 `main` 后，GitHub Actions 会重新运行 `pnpm check`。成功后 `publish` job 再次构建和校验，并由 `github-actions[bot]` 强制加入被 `.gitignore` 忽略的：
+PR 合并到 `main` 后，GitHub Actions 会重新运行 `pnpm check` 并记录两个构建文件的 SHA-256。`publish` 任务对同一提交执行 `pnpm build`，逐个核对 SHA-256。任一文件不同都会终止发布。校验通过后，`github-actions[bot]` 只提交以下文件。
 
 ```text
 dist/better-nxu.user.js
