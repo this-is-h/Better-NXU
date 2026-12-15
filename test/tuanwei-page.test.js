@@ -121,7 +121,10 @@ test('download errors and manual takeover clear progress and display finite toas
     const finalToast = events.filter((event) => event.event === 'update').at(-1);
     assert.equal(finalToast.type, outcome === 'error' ? 'error' : 'info');
     assert.ok(finalToast.duration > 0);
-    if (outcome === 'error') assert.match(finalToast.title, /<fixture>/);
+    if (outcome === 'error') {
+      assert.match(finalToast.title, /请手动下载/);
+      assert.match(finalToast.description, /<fixture>/);
+    }
   }
 });
 

@@ -77,15 +77,17 @@ async function solve() {
     return false;
   }
 
-  let toastHandle = toast('loading', '正在识别滑块验证…', 0);
+  let toastHandle = toast('loading', '正在等待滑块图片加载…', 0);
   const controller = new AbortController();
   const onPageHide = () => controller.abort(new Error('页面已离开'));
   window.addEventListener('pagehide', onPageHide, { once: true });
-  const showProgress = (message) => {
-    updateToastHandle(toastHandle, { title: message });
+  const showProgress = (title, meta = null) => {
+    updateToastHandle(toastHandle, { title, meta, progress: null });
   };
   console('发现滑块验证码，开始自动识别');
 
+  const imageFailure = '滑块图片加载失败，请刷新图片或手动验证';
+  let failureTitle = imageFailure;
   try {
     const { pieceImg } = await waitForSliderElements();
     if (!pieceImg.width || !pieceImg.height) {
@@ -93,11 +95,14 @@ async function solve() {
     }
     controller.signal.throwIfAborted();
     // 在循环外加载，重试只识别新图，不重新下载模型或初始化 Worker。
-    const rec = await getSliderRecognizer();
-    let manualMessage = '滑块验证无法自动完成，请手动操作';
+    const rec = await getSliderRecognizer((patch) => updateToastHandle(toastHandle, patch));
+    showProgress('正在等待滑块图片就绪…');
+    let manualMessage = '未能确定缺口位置，请手动拖动滑块';
     const result = await runSliderAttempts(
       async (frame, attempt) => {
         const { bgImg, pieceImg, slider } = frame;
+        failureTitle = '滑块识别失败，请手动拖动滑块';
+        showProgress('正在识别滑块缺口…', `第 ${attempt}/3 次`);
         const { box, confidence } = await rec.detect(bgImg, {
           displayWidth: pieceImg.width,
           displayHeight: pieceImg.height,
@@ -109,19 +114,24 @@ async function solve() {
         if (!isSameSliderFrame(frame, readSliderFrame())) return 'refreshed';
         if (!box || box.length !== 4 || !box.every(Number.isFinite)) return 'manual';
         if (!Number.isFinite(confidence) || confidence < MIN_CONFIDENCE) {
-          manualMessage = '滑块验证识别置信度过低，请手动操作';
+          manualMessage = '缺口位置不够明确，请手动拖动滑块';
           return 'manual';
         }
         const distance = Math.round(box[0]);
         console(`第 ${attempt}/3 次滑块拖动，距离: ${distance}px`);
+        failureTitle = '滑块拖动失败，请手动完成验证';
+        showProgress('正在拖动滑块…');
         await dragIdsSlider(slider, distance, { signal: controller.signal });
         controller.signal.throwIfAborted();
-        showProgress('滑块已拖动，等待验证与跳转…');
+        showProgress('滑块已拖动，正在等待验证结果…');
         return 'submitted';
       },
       {
         signal: controller.signal,
-        onRetry: (attempt) => showProgress(`验证码已刷新，正在重试（${attempt}/3）…`),
+        onRetry: (attempt) => {
+          failureTitle = imageFailure;
+          showProgress('正在等待新的滑块图片…', `第 ${attempt}/3 次`);
+        },
       }
     );
     if (result === 'exhausted' || result === 'manual') {
@@ -133,6 +143,8 @@ async function solve() {
       updateToastHandle(toastHandle, {
         type: 'warning',
         title: result === 'exhausted' ? '滑块自动验证已尝试 3 次，请手动完成验证' : manualMessage,
+        progress: null,
+        meta: null,
         duration: 0,
       });
       toastHandle = null;
@@ -145,12 +157,16 @@ async function solve() {
       console('页面已离开，停止滑块自动识别', '', 'info');
       return false;
     }
-    // scheduleOperationError 抛出的结构化错误已含人类可读 message；其他错误原样保留。
-    const isScheduleError = err?.code === SLIDER_RECOGNIZER_UNAVAILABLE;
+    if (err?.code === SLIDER_RECOGNIZER_UNAVAILABLE) {
+      failureTitle = '滑块识别组件加载失败，请手动完成验证';
+    }
     console('滑块验证识别异常', err, 'error');
     updateToastHandle(toastHandle, {
       type: 'error',
-      title: isScheduleError ? err.message : '滑块验证识别失败，请手动操作',
+      title: failureTitle,
+      description: err?.resourceDetail || '',
+      progress: null,
+      meta: null,
       duration: 5000,
     });
     toastHandle = null;

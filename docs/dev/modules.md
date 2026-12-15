@@ -160,6 +160,9 @@ UI 应优先按 `error.code` 分流，`message` 用于用户提示和诊断，�
 - `vant-style.js#installVantStyle()`：读取 `vant-css` 并幂等注入；GM 样式 API缺失时使用原生 `<style>`。
 - `page-resource.js#evaluatePageResource(name, resolveGlobal)`：在真实 page window 执行固定资源并验证 UMD 全局。
 - `tesseract.js#createOcrWorker(langs, oem, extraOptions)`：按需加载 Tesseract，补固定 worker/core/lang 路径。默认只保证单语言。
+- `verified-assets.js#loadVerifiedAssets()` 负责静态资源的同源缓存、SHA384 校验、并行加载和进度汇总。`fetchVerifiedAsset()` 负责匿名下载与备用地址重试。
+- `slider-resources.js#loadSliderAssets()` 读取滑块组件与模型。`slider-recognizer.js#getSliderRecognizer()` 在同一页面复用初始化任务和 Worker。
+- `tesseract-local.js` 通过 `createLoginOcrWorker()` 和 `createLocalOcrWorker()` 分别提供教务和团委的识别配置，管理超时、取消与资源回收。
 - `markdown.js#renderMarkdown(target, markdown)`：marked 解析、DOMPurify 白名单消毒、外链属性修正；资源失败时纯文本降级。
 - `markdown.js#escapeHtml(text)`：Markdown 降级用最小转义。
 

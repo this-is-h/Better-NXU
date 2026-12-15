@@ -15,9 +15,9 @@ const INIT_TIMEOUT_MS = 90000;
 const DETECT_TIMEOUT_MS = 30000;
 let active = null;
 
-/** 精确版本的两处加载点；升级上游时必须重新核对，不能静默退回远程加载。 */
+/** 固定版本的 Worker 初始化代码，升级时须核对资源路径和初始化步骤。 */
 export function buildLocalSliderWorker({ runtimeUrl, moduleUrl, wasmUrl }) {
-  let source = buildWorkerSource();
+  let source = buildWorkerSource().replaceAll('\r\n', '\n');
   const replacements = [
     [
       `importScripts(${JSON.stringify(`${UPSTREAM_ORT_BASE}ort.min.js`)});`,
@@ -26,6 +26,15 @@ export function buildLocalSliderWorker({ runtimeUrl, moduleUrl, wasmUrl }) {
     [
       `ort.env.wasm.wasmPaths = ${JSON.stringify(UPSTREAM_ORT_BASE)};`,
       `ort.env.wasm.wasmPaths = ${JSON.stringify({ mjs: moduleUrl, wasm: wasmUrl })};`,
+    ],
+    [
+      `  // Prewarm: first session.run() JIT-compiles the graph and allocates arena
+  // buffers (~1-2s in WASM). Do it here so the first user call is as fast as
+  // later ones.
+  const dummy = new ort.Tensor('float32', new Float32Array(3 * IMGSZ * IMGSZ), [1, 3, IMGSZ, IMGSZ]);
+  await session.run({ [session.inputNames[0]]: dummy });
+`,
+      '',
     ],
   ];
   for (const [from, to] of replacements) {
@@ -36,7 +45,7 @@ export function buildLocalSliderWorker({ runtimeUrl, moduleUrl, wasmUrl }) {
 }
 
 /** 同页并发调用共用下载和初始化；失败后允许重试。 */
-export function getSliderRecognizer() {
+export function getSliderRecognizer(onProgress) {
   if (active) return active.ready;
   // 安装版的 window 是 ScriptCat 沙箱，网关转换器只在真实页面上；所有 Blob/Worker API 必须同源。
   const state = {
@@ -50,20 +59,22 @@ export function getSliderRecognizer() {
   state.onPageHide = () => stop(state, new Error('滑块识别页面已离开'));
   state.pageWindow.addEventListener('pagehide', state.onPageHide, { once: true });
   active = state;
-  state.ready = initialize(state).catch((error) => {
+  state.ready = initialize(state, onProgress).catch((error) => {
     stop(state, error);
-    throw scheduleOperationError(
+    const failure = scheduleOperationError(
       SLIDER_RECOGNIZER_UNAVAILABLE,
       `滑块识别组件加载失败：${error?.message || error}，请手动完成验证`
     );
+    failure.resourceDetail = error?.resourceDetail;
+    throw failure;
   });
   return state.ready;
 }
 
-async function initialize(state) {
+async function initialize(state, onProgress) {
   const timer = setTimeout(() => stop(state, new Error('滑块识别组件加载超时')), INIT_TIMEOUT_MS);
   try {
-    const assets = await loadSliderAssets(state.controller.signal);
+    const assets = await loadSliderAssets(state.controller.signal, onProgress);
     state.controller.signal.throwIfAborted();
     const pageWindow = state.pageWindow;
     const objectUrl = (bytes, type) => {

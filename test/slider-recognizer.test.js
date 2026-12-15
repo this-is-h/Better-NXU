@@ -39,7 +39,9 @@ test.beforeEach((t) => {
   });
   gm.xmlHttpRequest = async (options) => {
     requests.push(options);
-    const index = Object.values(SLIDER_ASSETS).findIndex((asset) => asset.url === options.url);
+    const index = Object.values(SLIDER_ASSETS).findIndex(
+      (asset) => asset.url === options.url || asset.fallbackUrl === options.url
+    );
     return { status: 200, response: new Uint8Array([index]).buffer };
   };
   globalThis.Worker = class {
@@ -64,19 +66,21 @@ test.afterEach(() => disposeSliderRecognizer());
 test('generated worker uses local runtime/module/WASM and passes model bytes to ORT', async () => {
   const imported = [];
   const model = new Uint8Array([1, 2]);
+  const replies = [];
+  let runs = 0;
   let sessionModel;
   const ort = {
     env: { wasm: {} },
     InferenceSession: {
       create: async (input) => {
         sessionModel = input;
-        return { inputNames: ['input'], run: async () => ({}) };
+        return { inputNames: ['input'], run: async () => runs++ };
       },
     },
     Tensor: class {},
   };
   const sandbox = {
-    self: { postMessage() {} },
+    self: { postMessage: (data) => replies.push(data.type) },
     importScripts: (url) => {
       imported.push(url);
       sandbox.ort = ort;
@@ -97,6 +101,8 @@ test('generated worker uses local runtime/module/WASM and passes model bytes to 
   );
   assert.equal(ort.env.wasm.numThreads, 1);
   assert.equal(sessionModel, model);
+  assert.deepEqual(replies, ['ready']);
+  assert.equal(runs, 0);
 });
 
 test('concurrent callers share initialization and preserve display coordinates and no-detection results', async () => {
@@ -122,6 +128,21 @@ test('concurrent callers share initialization and preserve display coordinates a
   assert.equal(urls.size, 0);
   assert.equal(listeners.size, 0);
   await assert.rejects(rec.detect(rgba), /已释放/);
+});
+
+test('initialization retries only the file that failed integrity verification', async () => {
+  const download = gm.xmlHttpRequest;
+  gm.xmlHttpRequest = async (options) => {
+    const response = await download(options);
+    if (options.url === SLIDER_ASSETS.wasm.url) new Uint8Array(response.response)[0] ^= 1;
+    return response;
+  };
+  await getSliderRecognizer();
+  assert.deepEqual(
+    requests.map(({ url }) => url),
+    [...Object.values(SLIDER_ASSETS).map(({ url }) => url), SLIDER_ASSETS.wasm.fallbackUrl]
+  );
+  assert.equal(workers.length, 1);
 });
 
 test('WebVPN Blob hooks preserve script text without reparsing modules and keep WASM binary intact', async (t) => {

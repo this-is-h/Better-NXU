@@ -119,13 +119,19 @@ vite-plugin-monkey 官方支持动态 import，但会改用 SystemJS 构建。�
 
 README/CHANGELOG 是经消毒的非执行内容，允许使用 `main` 无摘要 URL。不要把这一例外扩展到 JS 或 CSS。
 
+### 识别资源缓存
+
+`libraries/verified-assets.js` 使用当前页面来源的 CacheStorage 保存通过 SHA384 校验的公开文件。每次加载都校验摘要，读取超过 1.5 秒时改用匿名下载。写入在后台完成，写入失败不阻塞识别。教务登录按浏览器能力选择一种 Tesseract core，团委使用通用构建。
+
+分别检查首次加载、刷新后复用、单文件损坏、摘要变化、存储受限和离开页面。通知应区分下载与本地计算，同一任务的进度通过 `updateToastHandle()` 更新。完整命中缓存时不应发出识别资源下载请求。
+
 ### IDS 滑块资源
 
 WebVPN 的外链、Blob 和 Worker 兼容方案已集中记录在[WebVPN 资源加载排障](webvpn-resource-loading.md)，包括错误对照、嵌套 Blob 与来源还原示例、依赖升级和完整网关脚本验证步骤。
 
-`captcha-recognizer-js@1.0.4/src/core.js`（MIT）的小型算法静态编入脚本。上游只开放模型 URL，ORT JavaScript 和 WASM 路径写死在 Worker；`libraries/slider-recognizer.js` 校验并替换这两处加载点，升级依赖时必须重新核对。原 IIFE `@resource` 已移除。
+`captcha-recognizer-js@1.0.4/src/core.js`（MIT）的小型算法静态编入脚本。`libraries/slider-recognizer.js` 适配 Worker 的 ORT 和 WASM 加载地址，并在模型会话创建完成后直接通知就绪。升级依赖时需重新核对这三处初始化代码。
 
-`libraries/slider-resources.js` 在首次使用时经 `GM.xmlHttpRequest` 匿名下载 ORT 1.31.1 的 `ort.min.js`、`ort-wasm-simd-threaded.mjs`、`ort-wasm-simd-threaded.wasm` 和识别器 1.0.4 的模型，逐一校验 SHA384。ORT 摘要由 CDN 原始文件计算，模型摘要取自同版本 npm 包内文件。所有文件都在已有 `@connect cdn.jsdelivr.net` 范围内。不要将页面 `fetch` 或远程 `importScripts` 作为回退，否则 WebVPN 会再次重写地址。
+`libraries/slider-resources.js` 首次使用时经 `GM.xmlHttpRequest` 匿名下载 ORT 1.31.1 的 `ort.wasm.min.js`、`ort-wasm-simd-threaded.mjs`、`ort-wasm-simd-threaded.wasm` 和识别器 1.0.4 的模型。每个文件优先从 `cdn.jsdelivr.net` 下载，下载或校验失败时单独从 `unpkg.com` 重试一次。两个地址使用同一版本和同一份 SHA384 摘要，摘要取自对应的 npm 发行文件。取消后停止下载。所有地址均通过 GM 后台访问，避免 WebVPN 改写外链。
 
 Worker 只收到本地 Blob URL 与模型 `Uint8Array`，保持单线程 WASM 和原展示坐标映射。单次下载超时为 60 秒，整个初始化上限 90 秒，识别上限 30 秒；同页并发初始化复用同一个 Promise。失败、显式释放及 `pagehide` 会中止请求、拒绝等待中的任务、终止 Worker 并回收 Blob URL，随后允许重试。
 

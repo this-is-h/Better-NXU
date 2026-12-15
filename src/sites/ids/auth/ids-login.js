@@ -17,7 +17,6 @@
  * 与 1.x webvpnLogin 行为等价点（逐字对齐，C5）：
  *  - autoLogin 关闭 → 直接 return（1.x 行 2610-2612）
  *  - authLoginSubmitting 重入保护（1.x 行 2613-2616，模块级 let）
- *  - "正在填写统一认证登录信息…" info toast 3 秒（1.x 行 2617）
  *  - requireCredentials('WebVPN') 缺凭证弹 toast 并中止（1.x 行 2618-2620 等价 CheckUsernameAndSecret）
  *  - getAuthErrorText 命中：isCredentialsErrorText → notifyCredentialsProblem；否则 escapeHtml(authErrorText) toast 5 秒
  *    （1.x 行 2621-2632）
@@ -74,7 +73,6 @@ export async function idsLogin() {
     console('拒绝在非统一认证页面执行自动登录', { href: window.location.href }, 'error');
     return;
   }
-  toast('info', '正在填写统一认证登录信息…', 3);
   // 1.x 行 2618-2620：缺凭证弹 toast 并中止（等价 CheckUsernameAndSecret('WebVPN')）。
   if (!requireCredentials('WebVPN')) return;
 
@@ -95,6 +93,7 @@ export async function idsLogin() {
     // 标志位仍为 false，并发/重入的第二次调用可穿透 1.x 行 2613-2616 的检查同时进入等待。提前置位后
     // 成功路径保持 true、错误路径 catch 重置；需提前退出路径（hasLegacyAuthCaptcha）显式重置（见下）。
     authLoginSubmitting = true;
+    toast('info', '正在填写统一认证登录信息…', 3);
 
     // 1.x 行 2634-2641：等待账号/密码输入框（12s 超时）。
     const usernameInput = await waitForElement(
@@ -143,6 +142,7 @@ export async function idsLogin() {
       if (valid === false) {
         authLoginSubmitting = false;
         console('页面 checkForm 校验未通过，停止自动提交', '', 'warn');
+        toast('warning', '登录表单校验未通过，请按页面提示检查后手动登录', 5);
         return;
       }
       const form = document.querySelector('#pwdFromId, .login-main form');
