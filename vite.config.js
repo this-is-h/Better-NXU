@@ -18,6 +18,7 @@ import vue from '@vitejs/plugin-vue';
 import monkey, { util } from 'vite-plugin-monkey';
 import { USER_CONFIG_BLOCK } from './src/config/user-config.js';
 import { LIBRARY_READER_MATCHES } from './src/utils/library-reader.js';
+import { JWGL_BACKUP_IPS } from './src/utils/webvpn-url.js';
 import { THIRD_PARTY_NOTICE } from './scripts/third-party-notices.mjs';
 import { scriptCatDevBridge } from './scripts/dev-gm-bridge.mjs';
 
@@ -84,7 +85,7 @@ export default defineConfig({
           '*://jwgl.nxu.edu.cn/*',
           '*://portal.nxu.edu.cn/*',
           '*://sysaq.nxu.edu.cn/*',
-          '*://202.201.128.234/*',
+          ...JWGL_BACKUP_IPS.map((ip) => `*://${ip}/*`),
           '*://tuanwei.nxu.edu.cn/*',
           '*://ids.nxu.edu.cn/*',
           '*://open.weixin.qq.com/*',

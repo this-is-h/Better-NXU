@@ -11,6 +11,7 @@
  * GM_info 通过 vite-plugin-monkey 的官方 ESM 客户端别名 #gm 导入；开发服务器与生产构建的作用域差异
  * 由插件处理，@grant 则由 autoGrant 从静态导入自动生成。
  */
+import { isJwglBackup } from './utils/jwgl-backup.js';
 import { GM_info } from '#gm';
 import { parseWebVpnContext } from './utils/webvpn-url.js';
 
@@ -43,8 +44,7 @@ export function initContext() {
     webvpnRealHost: vpnContext?.viaVpn ? vpnContext.realHost : null,
     // 便利标记：是否为 webvpn 主域（非代理，主页/工具/失败页等在此 host）。
     isWebvpnHost: Host === 'webvpn.nxu.edu.cn',
-    // hostname 本身不含端口；精确匹配同时兼容各端口并排除相似域名。
-    isJwglIp: Host === '202.201.128.234',
+    isJwglIp: isJwglBackup(Host, window.location.port),
   };
   return context;
 }

@@ -1,4 +1,11 @@
+import { isJwglBackup } from './jwgl-backup.js';
 import { resolveLibraryReader } from './library-reader.js';
+
+export function isJwglSite(ctx) {
+  if (!ctx.isWebvpn) return ctx.host === 'jwgl.nxu.edu.cn' || ctx.isJwglIp === true;
+  const vpn = ctx.vpnContext;
+  return Boolean(vpn?.viaVpn && (vpn.realHost === 'jwgl.nxu.edu.cn' || isJwglBackup(vpn.realHost, vpn.port)));
+}
 
 /** Only the direct, canonical attachment endpoint may submit a CAPTCHA. */
 export function isTuanweiDownloadRoute(ctx) {

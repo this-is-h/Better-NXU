@@ -10,7 +10,7 @@ Better NXU 同时增强 WebVPN、统一身份认证、教务系统、信息门�
 - 安装脚本必须保持单文件，不含 SystemJS 或动态 chunk。
 - 依赖 ScriptCat `@run-at document-idle` 的“所有内容加载完成”保证，入口不再重复等待 `readyState`。
 - 运行在 ScriptCat `@inject-into page` 模型下，共享存储域为 `h.nxu`。
-- 当前元数据固定为 18 个 `@match`、16 个 `@grant`、6 个 `@require`、7 个 `@resource`、5 个 `@connect`，并包含完整 `==UserConfig==`。
+- 当前元数据固定为 22 个 `@match`、16 个 `@grant`、6 个 `@require`、7 个 `@resource`、5 个 `@connect`，并包含完整 `==UserConfig==`。
 
 ## 2. 启动与分发
 
@@ -37,7 +37,7 @@ Better NXU 同时增强 WebVPN、统一身份认证、教务系统、信息门�
 | `isWebvpn`                         | 当前 URL 是否是可识别的 WebVPN 代理 URL       |
 | `webvpnRealHost`                   | 代理后的真实主机；直连为 `null`               |
 | `isWebvpnHost`                     | 外层主机是否为 `webvpn.nxu.edu.cn`            |
-| `isJwglIp`                         | 是否为 `202.201.128.234` 教务 IP 形态         |
+| `isJwglIp`                         | 当前直连地址是否匹配教务备用 IP 和端口        |
 
 上下文是页面启动快照。门户 SPA 导航后需要重新解析的内容由 `parseWebVpnContext(location.href)` 或调用方 resolver 获取，不能假定单例会随 URL 自动变化。
 

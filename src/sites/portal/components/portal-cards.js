@@ -1,3 +1,5 @@
+import { DEFAULT_JWGL_BACKUP_IP, JWGL_BACKUP_PORTS, jwglBackupUrl } from '../../../utils/jwgl-backup.js';
+
 /**
  * navigation: system 交给门户 window.open（WebVPN 自动转换）；direct 经 GM_openInTab 原样打开。
  * url 可为统一地址，也可为 { campus, webvpn }；两种模式均支持按当前门户环境选址。
@@ -23,9 +25,9 @@ export const PORTAL_CARDS = [
     id: 'betternxu-h-jwgl',
     items: [
       { title: '教务系统', url: 'https://jwgl.nxu.edu.cn' },
-      ...[8080, 8081, 8082, 8083].map((port, index) => ({
+      ...JWGL_BACKUP_PORTS.map((port, index) => ({
         title: `备用${index + 1}`,
-        url: `http://202.201.128.234:${port}`,
+        url: jwglBackupUrl(DEFAULT_JWGL_BACKUP_IP, port),
       })),
     ],
   },
