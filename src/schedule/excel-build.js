@@ -27,10 +27,12 @@ export function buildJwglExcelTables(schedule) {
   const totalWeeks =
     Number(data.meta?.weekRange?.end) ||
     Math.max(0, ...data.lessons.map((lesson) => Number(lesson.week) || 0));
-  const lessonWeeksBySchedule = new Map();
+  const lessonWeeksByCourse = new Map();
   data.lessons.forEach((lesson) => {
-    if (!lessonWeeksBySchedule.has(lesson.scheduleId)) lessonWeeksBySchedule.set(lesson.scheduleId, []);
-    lessonWeeksBySchedule.get(lesson.scheduleId).push(Number(lesson.week));
+    if (!lessonWeeksByCourse.has(lesson.courseId)) lessonWeeksByCourse.set(lesson.courseId, new Map());
+    const weeksBySchedule = lessonWeeksByCourse.get(lesson.courseId);
+    if (!weeksBySchedule.has(lesson.scheduleId)) weeksBySchedule.set(lesson.scheduleId, []);
+    weeksBySchedule.get(lesson.scheduleId).push(Number(lesson.week));
   });
 
   const arrangements = data.courses
@@ -39,10 +41,9 @@ export function buildJwglExcelTables(schedule) {
         const periods = [...new Set((item.periods || []).map(Number))]
           .filter((period) => Number.isInteger(period) && period >= 1 && period <= 10)
           .sort((left, right) => left - right);
+        const weeksBySchedule = lessonWeeksByCourse.get(course.id);
         const weeks = [
-          ...new Set(
-            (item.weeks?.length ? item.weeks : lessonWeeksBySchedule.get(item.id) || []).map(Number)
-          ),
+          ...new Set((item.weeks?.length ? item.weeks : weeksBySchedule?.get(item.id) || []).map(Number)),
         ]
           .filter((week) => Number.isInteger(week) && week > 0)
           .sort((left, right) => left - right);

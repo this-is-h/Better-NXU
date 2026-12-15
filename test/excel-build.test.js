@@ -51,3 +51,29 @@ test('buildJwglExcelTables rejects a schedule with no exportable arrangements', 
 test('buildJwglExcelTables rejects an invalid schedule object', () => {
   assert.throws(() => buildJwglExcelTables(null), /仅支持 Better NXU 2\.0 课表 JSON/);
 });
+
+test('buildJwglExcelTables keeps lesson weeks scoped to their course and arrangement', () => {
+  const schedule = {
+    schemaVersion: '2.0',
+    courses: ['c1', 'c2'].map((id) => ({
+      id,
+      name: id,
+      schedules: [{ id: 'shared', weekday: 1, periods: [1], weeks: [] }],
+    })),
+    lessons: [
+      { id: 'l1', courseId: 'c1', scheduleId: 'shared', week: 1, weekday: 1, periods: [1] },
+      { id: 'l2', courseId: 'c2', scheduleId: 'shared', week: 2, weekday: 1, periods: [1] },
+    ],
+  };
+
+  const { timetableRows, detailRows } = buildJwglExcelTables(schedule);
+  assert.deepEqual(
+    detailRows.slice(1).map((row) => [row[0], row[6]]),
+    [
+      ['c1', '1周'],
+      ['c2', '2周'],
+    ]
+  );
+  assert.match(timetableRows[1][1], /周次：1周/);
+  assert.match(timetableRows[1][1], /周次：2周/);
+});
