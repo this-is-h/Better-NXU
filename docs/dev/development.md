@@ -2,7 +2,7 @@
 
 ## 1. 环境准备
 
-项目指定 pnpm，版本见 `package.json#packageManager`；`pnpm-lock.yaml` 是唯一锁文件。
+项目指定 pnpm，版本见 `package.json#packageManager`。`pnpm-lock.yaml` 是唯一锁文件。`pnpm-workspace.yaml` 中的 `minimumReleaseAgeExclude` 仅对列出的精确版本免除发布等待时间。
 
 ```bash
 pnpm install --frozen-lockfile

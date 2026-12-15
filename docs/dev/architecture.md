@@ -10,7 +10,7 @@ Better NXU 同时增强 WebVPN、统一身份认证、教务系统、信息门�
 - 安装脚本必须保持单文件，不含 SystemJS 或动态 chunk。
 - 依赖 ScriptCat `@run-at document-idle` 的“所有内容加载完成”保证，入口不再重复等待 `readyState`。
 - 运行在 ScriptCat `@inject-into page` 模型下，共享存储域为 `h.nxu`。
-- 当前元数据固定为 18 个 `@match`、16 个 `@grant`、7 个 `@require`、8 个 `@resource`、5 个 `@connect`，并包含完整 `==UserConfig==`。
+- 当前元数据固定为 18 个 `@match`、16 个 `@grant`、6 个 `@require`、7 个 `@resource`、5 个 `@connect`，并包含完整 `==UserConfig==`。
 
 ## 2. 启动与分发
 
@@ -164,9 +164,9 @@ https://webvpn.nxu.edu.cn/<http|https>[-port]/<host-token>/<real-path>
 
 | 类型        | 资源                  | 用途与加载方式                                  |
 | ----------- | --------------------- | ----------------------------------------------- |
-| npm 打包    | Ding 0.0.6            | 原生 DOM 通知、进度与状态切换，保留 MIT 许可    |
+| npm 打包    | Ding 0.0.10           | 原生 DOM 通知、进度与状态切换，保留 MIT 许可    |
 | `data:`     | CAT_userConfig bridge | ScriptCat 配置入口，桥接到真实 page window      |
-| `@require`  | Vue 3.5.45 生产版     | 由 `externalGlobals.vue = 'Vue'` 提供给打包结果 |
+| `@require`  | Vue 3.5.47 生产版     | 由 `externalGlobals.vue = 'Vue'` 提供给打包结果 |
 | `@require`  | snapdom + bridge      | 图片导出                                        |
 | `@require`  | XLSX + bridge         | Excel 导出                                      |
 | `@resource` | Vant CSS              | 只在 Vant 页面幂等注入                          |
