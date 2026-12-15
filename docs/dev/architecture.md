@@ -150,7 +150,7 @@ https://webvpn.nxu.edu.cn/<http|https>[-port]/<host-token>/<real-path>
 
 ### 门户 SPA
 
-直连和 WebVPN 代理共用 `sites/portal/pages/hall.page.js`；该 page 在每次 SPA 导航时实时解析 pathname 或代理 realPath，再调用站点内 `runtime/spa-history.js` 的 `patchPortalHistory()` 与 `injectPortalHall()`。history 补丁只安装一次，导航回调存入集合；并发注入通过 in-flight Promise 合并。不能用“页面生命周期永久已注入”标志，因为从 `#/hall` 切走时 Vue 会销毁卡片，切回必须重新注入。
+直连和 WebVPN 代理共用 `sites/portal/pages/hall.page.js`；该 page 在每次 SPA 导航时实时解析 pathname 或代理 realPath，再调用站点内 `runtime/spa-history.js` 的 `patchPortalHistory()` 与 `injectPortalHall()`。history 补丁只安装一次，导航回调存入集合；新导航会取消旧页面上的等待，注入前重新确认 iframe 与路由仍有效。不能用“页面生命周期永久已注入”标志，因为从 `#/hall` 切走时 Vue 会销毁卡片，切回必须重新注入。
 
 ### 文献阅读页
 
