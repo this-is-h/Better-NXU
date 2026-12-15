@@ -14,40 +14,29 @@ Node 要求 `^22.22.1 || >=24.0.0`。推荐 Node 22，与 CI 一致。
 
 | 命令             | 作用                                                           |
 | ---------------- | -------------------------------------------------------------- |
-| `pnpm dev`       | 启动 Vite 开发服务器，仅适合构建和公开页面调试                 |
-| `pnpm dev:build` | 持续构建完整安装脚本，供 zylib 等代理页面使用 ScriptCat 调试   |
+| `pnpm dev`       | 保存后重新构建、校验并提供 ScriptCat 本地安装地址              |
+| `pnpm dev:build` | 持续构建并校验，适合直接同步本地文件                           |
 | `pnpm test`      | 运行 `node --test`                                             |
-| `pnpm build`     | 生成安装脚本和 metadata                                        |
+| `pnpm build`     | 一次性构建并校验安装脚本和元数据                               |
 | `pnpm preview`   | 预览 Vite 输出；不能模拟 ScriptCat                             |
-| `pnpm docs`      | 检查 Markdown 本地链接、标题层级、代码围栏、冲突标记和行尾空格 |
+| `pnpm run docs`  | 检查 Markdown 本地链接、标题层级、代码围栏、冲突标记和行尾空格 |
 | `pnpm check`     | 文档检查、测试、构建、元数据校验和体积输出的发布前统一入口     |
 
-开发服务器无法准确模拟 GM API、`@require` 包装作用域、`@inject-into page`、校园登录态和 WebVPN 跨域 cookie。涉及这些边界的改动必须安装 `dist/better-nxu.user.js` 回归。
+### 在 ScriptCat 中调试
 
-### ScriptCat 开发脚本的 GM API 桥接
+`pnpm dev`、`pnpm dev:build`、`pnpm build` 和 GitHub Actions 共用 `scripts/build.mjs`。每次都用 Vite 生产模式生成同一份完整脚本，校验通过后更新 `dist/better-nxu.meta.js` 和 `dist/better-nxu.user.js`。权限、GM API 作用域、Vue、样式、资源和原生配置均以这份脚本为准。
 
-使用 `pnpm dev` 时，需要在 ScriptCat 中安装开发服务器提供的 `server:Better NXU`，不能只在网页中导入 `/src/main.js`。开发安装脚本会将脚本作用域内的 GM API 交给插件官方客户端，兼容 ScriptCat 中 API 不直接位于 `window` 的情况；不向页面全局挂载 GM API，也不使用本地模拟存储。
+1. 运行 `pnpm dev`，等待终端显示安装地址。默认地址为 `http://127.0.0.1:5173/__vite-plugin-monkey.install.user.js`。端口被占用时以终端显示的地址为准，也可以用 `pnpm dev --port 5174` 指定端口。
+2. 在 ScriptCat 中停用旧的 `server:Better NXU`，打开安装地址更新 Better NXU，仅启用这一份脚本。也可以直接安装 `dist/better-nxu.user.js`。
+3. 保存源码后等待终端显示“已更新”。完成同步或从安装地址更新脚本后，完整刷新目标页面。ScriptCat 会在页面加载时执行已安装的脚本。
 
-若同时出现“GM_info 未提供版本”和 `GM_getValue is not a function`，重启 `pnpm dev`，打开终端提供的开发脚本安装链接（默认 `http://127.0.0.1:5173/__vite-plugin-monkey.install.user.js`，以实际端口为准），更新安装后完整刷新学校页面。仅刷新页面或等待 HMR 不会替换已经安装的开发桥接代码。调试时仅启用开发脚本，停用正式版，避免重复注入。
+持续调试可在 ScriptCat 管理面板的“工具 → 开发工具”中连接 VS Code，在 VS Code 中执行 `scriptcat.target`，选择 `dist/better-nxu.user.js`。扩展监听这个文件的创建和修改，同步完成后刷新页面即可。详见 [ScriptCat 的 VS Code 开发说明](https://docs.scriptcat.org/docs/use/vscode/)。
 
-开发适配仅修改开发安装脚本中交接 GM API 的对象，不生成或扫描插件的私有键，不改变生产客户端、权限与存储域。其注入位置由真实开发服务器回归测试约束；插件升级后位置不匹配会返回明确错误，不静默生成失效脚本。代理页接管本地模块请求时，仍使用下面的完整构建脚本流程。
+构建中或校验失败时，安装地址返回 HTTP 503。查看终端错误并保存修正，下一次成功构建会恢复安装。源码或脚本头变化后若仍看到 `GM_getValue is not a function`，且调用栈指向 `127.0.0.1:5173/src/`，检查 ScriptCat 中启用的脚本和安装来源，按上面的步骤更新。
 
 ### zylib 阅读页的开发入口 MIME 错误
 
-如果 `__vite-plugin-monkey.entry.js` 报 `text/html`，且 Network 中地址变为 `https://kns.cnki.net/__vite-plugin-monkey.entry.js`、响应来自 Service Worker，说明本地开发入口被 zylib 代理接管。正常入口应为 `http://127.0.0.1:5173/__vite-plugin-monkey.entry.js`（以开发服务器实际端口为准），返回 `application/javascript`，内容导入 `/@vite/client` 和 `/src/main.js`。
-
-2026-09-25 排查确认：zylib 的 [Service Worker](https://zylib.nxu.edu.cn/sw.js) 代理页面资源，其[代理实现](https://zylib.nxu.edu.cn/assets/bundle.c33e24c5.js)在请求返回 500/404/504/502 时还会尝试将请求 origin 替换成阅读平台 origin。这解释了本地入口变成知网地址的现象。HTTP 200 不代表模块有效，仍需核对最终 URL、响应来源和 Content-Type。不能靠修改 Vite 的 MIME/CORS 或阅读路由解决已经被代理接管的加载。
-
-此类页面使用完整构建脚本调试：
-
-1. 运行 `pnpm dev:build`，等待首次构建完成；一次性验证也可运行 `pnpm build`。
-2. 在 ScriptCat 中停用 `server:Better NXU` 开发脚本，安装或更新 `dist/better-nxu.user.js`，仅启用这一份 Better NXU。
-3. 完整刷新原来的 zylib 阅读页，确认不再请求 `__vite-plugin-monkey.entry.js`，并检查自动复制提示、选区复制及知网滑块。
-4. 修改源码后等待重新构建完成，再将新产物更新到 ScriptCat 并刷新页面。`dev:build` 只监视并构建，不会自动更新 ScriptCat 中的脚本，也不提供 HMR。
-
-保留 zylib 的 Service Worker，它也是正常访问阅读资源的代理组件。构建脚本的主程序为单文件 IIFE，由 ScriptCat 注入，无需页面加载 Vite 模块；原有 `@require`、`@resource` 和 GM 作用域约定保持不变。
-
-本地独立 Chrome 回归使用模拟 Service Worker 和 GM API，复现了开发入口转向知网并返回 HTML 的 MIME 错误；同一受控页面中执行完整构建脚本后，复制提示和真实鼠标事件触发的选区复制均正常，无新增开发模块请求，Service Worker 仍处于控制状态。该验证不代替真实 zylib 登录态与 ScriptCat 回归。
+如果 `__vite-plugin-monkey.entry.js` 被重定向到知网并返回 `text/html`，说明页面仍在请求旧的开发模块。按上面的步骤安装完整脚本并刷新阅读页，检查自动复制提示和选区复制。保留 zylib 的 Service Worker，阅读页依靠它代理资源。
 
 ## 2. 本地工作流
 
@@ -58,7 +47,7 @@ Node 要求 `^22.22.1 || >=24.0.0`。推荐 Node 22，与 CI 一致。
 3. 对纯逻辑先写/改 Node 测试，再修改实现。
 4. 对 DOM 适配保留超时、空值和手动降级。
 5. 运行 `pnpm test`，再运行 `pnpm check`。
-6. 在 ScriptCat 中安装构建产物，按受影响页面回归。
+6. 在 ScriptCat 中使用当前构建的完整脚本，按受影响页面回归。
 7. 记录真实 URL 形态、命中的 site/page、选择器状态和脱敏错误；禁止记录账号、密码、cookie、token、私钥或选中文本。
 
 ## 3. 新增页面或路由
@@ -197,6 +186,7 @@ IDS 拖动使用 `requestAnimationFrame` 和 `performance.now()` 按实际经过
 - Excel 导出表生成（`excel-build.js`：课表/详情行布局与空安排拒绝）。
 - 固定 `@resource` 在真实 page window 的求值与全局校验。
 - 构建元数据、资源摘要、单文件约束和体积输出（由 `verify-meta.mjs`）。
+- 开发安装地址与发布构建逐字节比较、脚本局部 GM API 调用、校验失败与保存后恢复。
 - 设置页全部 16 项绑定的保存/重新读取、数组更新、凭证联动、两种重置和写入失败提示，以及设置写入队列。
 - 团委下载 toast 的阶段切换、成功/失败/手动接管和离页清理；文件下载、fetch 超时、snapdom WebVPN 适配和 UserConfig 默认值。
 
@@ -206,17 +196,17 @@ IDS 拖动使用 `requestAnimationFrame` 和 `performance.now()` 按实际经过
 
 适合 Node 测试的内容：URL、文本解析、课表模型、加密、错误码、配置纯函数。依赖学校 DOM 或 GM 的场景应逐步补本地 HTML fixture 和明确测试桩，但测试桩不能编入生产包。
 
-## 9. `verify-meta.mjs` 门禁
+## 9. `verify-meta.mjs` 构建校验
 
 脚本会验证：
 
 - 产物版本等于 `package.json`。
 - `inject-into=page`、`run-at=document-idle`、`storageName=h.nxu`。
 - match/connect 的精确集合和顺序、grant 的精确集合。
-- 7 个 require、8 个 resource；可执行/样式远程 URL 均带 SHA384。
+- 6 个 `@require`、7 个 `@resource`，可执行代码和样式的远程 URL 均带 SHA384。
 - README/CHANGELOG 仅为两个允许浮动的资源。
 - user.js 与 meta.js 头部一致。
-- `dist` 只有两个 JavaScript 产物，无 SystemJS。
+- 构建只生成两个 JavaScript 文件，脚本独立运行，排除 SystemJS 和 Vite 开发入口。
 - 输出 user.js 原始与 gzip 体积；当前不设置固定大小上限，显著增长须在 PR 中解释来源和影响。
 
 修改元数据必须同步维护该脚本。项目目前只记录体积、不设固定上限，但 PR 仍应说明显著增长的来源、必要性和真机代价。
@@ -275,7 +265,7 @@ globalThis.__BETTER_NXU_DEBUG__ = true;
 pnpm check
 ```
 
-随后安装 `dist/better-nxu.user.js` 完成人工回归。确认：
+使用 ScriptCat 中已同步的当前构建完成人工回归。若已用 `pnpm dev` 验证同一份脚本，可以沿用测试结果。发布前检查以下内容。
 
 - `dist` 只含 `.user.js` 与 `.meta.js`。
 - 头部版本、权限、资源和 `@storageName` 正确。

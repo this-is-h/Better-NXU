@@ -8,11 +8,10 @@
  * 1.x 把这些值以 const 声明在 IIFE 顶层、靠闭包共享；2.0 拆模块后改为单例对象，导出 getContext()。
  * 暴露字段：Host / Url / Path / Origin / Query / vpnContext / isWebvpn / webvpnRealHost / info / version。
  *
- * GM_info 通过 vite-plugin-monkey 的官方 ESM 客户端别名 #gm 导入；开发服务器与生产构建的作用域差异
- * 由插件处理，@grant 则由 autoGrant 从静态导入自动生成。
+ * GM_info 通过 #gm 静态导入，构建时由 vite-plugin-monkey 绑定脚本作用域并生成 @grant。
  */
-import { isJwglBackup } from './utils/jwgl-backup.js';
 import { GM_info } from '#gm';
+import { isJwglBackup } from './utils/jwgl-backup.js';
 import { parseWebVpnContext } from './utils/webvpn-url.js';
 
 let context = null;

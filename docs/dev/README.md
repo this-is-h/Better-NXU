@@ -47,6 +47,8 @@ src/schedule/           课表纯逻辑内核
 src/crypto/             课表加密纯逻辑内核
 src/utils/              最底层通用能力
 test/                   Node 内置测试
+scripts/dev.mjs         监听文件变化并提供本地安装地址
+scripts/build.mjs       生产构建、校验和更新 dist
 scripts/verify-docs.mjs Markdown 链接、标题、围栏和空白规范校验
 scripts/verify-meta.mjs 构建产物、元数据校验和体积输出
 scripts/check-branch-name.mjs pre-push 分支命名校验

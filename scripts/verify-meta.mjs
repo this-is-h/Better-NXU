@@ -7,7 +7,7 @@ import { USER_CONFIG_BLOCK, USER_CONFIG_SAFE_DEFAULTS } from '../src/config/user
 import { THIRD_PARTY_NOTICE } from './third-party-notices.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const distDir = resolve(root, 'dist');
+const distDir = resolve(root, process.argv[2] ?? 'dist');
 const metaPath = resolve(distDir, 'better-nxu.meta.js');
 const userPath = resolve(distDir, 'better-nxu.user.js');
 const packageJson = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
@@ -244,6 +244,7 @@ assert.deepEqual(distFiles.filter((name) => name.endsWith('.js')).sort(), [
   'better-nxu.user.js',
 ]);
 assert.equal(/System\.register|systemjs/i.test(user), false, 'userscript must not rely on SystemJS chunks');
+assert.doesNotMatch(user, /__vite-plugin-monkey\.entry\.js|\/@vite\/client|__MONKEY_WINDOW_KEY__/);
 
 console.log(`userscript size: ${Buffer.byteLength(user)} bytes`);
 console.log(`gzipped userscript size: ${gzipSync(user).byteLength} bytes`);

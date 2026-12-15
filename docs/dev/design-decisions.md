@@ -10,11 +10,9 @@ vite-plugin-monkey 官方支持单文件中的动态 import，并会改用 Syste
 
 ## 2. GM API 为什么统一走官方客户端
 
-业务模块通过自定义 `clientAlias: '#gm'` 使用 vite-plugin-monkey 官方客户端，例如 `import { GM_info, unsafeWindow } from '#gm'`。插件在开发环境提供 client bridge，在生产构建中把这些导入替换为用户脚本作用域绑定，并由 `autoGrant` 精确生成权限。
+业务模块通过 `clientAlias: '#gm'` 使用 vite-plugin-monkey 官方客户端，例如 `import { GM_info, unsafeWindow } from '#gm'`。插件在生产构建中把这些导入替换为脚本作用域绑定，并由 `autoGrant` 生成权限。
 
-`document['__monkeyWindow-<hash>']` 是插件客户端的开发期实现细节，不是业务代码应依赖的接口；自行扫描它还会绕过静态分析。旧 `utils/gm.js` 已删除。Node 测试通过 `package.json#imports` 和 `test/setup.mjs` 模拟官方客户端所需环境，不改变生产代码。
-
-`pnpm dev` 的安装入口由开发期 Vite 适配器交接 ScriptCat 局部作用域中的 GM API，而不是假设 API 已挂到 `window`。适配器仅替换插件安装入口写入的对象，保留官方客户端和插件自行生成的键，不在页面全局暴露 GM API。生产构建不启用该适配器；开发模式另行保留原生设置的 `CAT_userConfig` 权限。
+`pnpm dev` 直接提供 `pnpm build` 使用的完整用户脚本。ScriptCat 在同一作用域执行脚本及其依赖，脚本头和主体随每次构建一起更新。Node 单元测试通过 `package.json#imports` 和 `test/setup.mjs` 加载客户端，构建测试另行执行完整脚本并验证局部 GM API 调用。
 
 本轮按 vite-plugin-monkey 与 ScriptCat 官方能力逐项核对后的边界如下：
 

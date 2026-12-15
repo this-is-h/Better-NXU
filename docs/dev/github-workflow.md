@@ -460,10 +460,10 @@ pnpm check
 当前执行顺序为：
 
 ```text
-Markdown 结构与本地链接检查（pnpm docs）
+Markdown 结构与本地链接检查（pnpm run docs）
   -> ESLint 静态检查（pnpm lint）
-  -> Node 测试（pnpm test）
-  -> Vite 生产构建
+  -> Node 测试（含开发服务与发布构建逐字节比较、脚本局部 GM API 验证）
+  -> Vite 生产构建（pnpm build）
   -> metadata、权限、资源摘要、UserConfig、单文件约束校验
   -> 输出原始/gzip 体积（不设固定上限）
 ```
@@ -494,7 +494,7 @@ Markdown 结构与本地链接检查（pnpm docs）
 - 命令、路径、版本和工作流名称与仓库一致。
 - Markdown 代码围栏完整，无尾随空格或冲突标记。
 - 标题从 H1 开始且不跳级，文件内标题锚点有效。
-- `pnpm docs` 与 `git diff --check` 通过。
+- `pnpm run docs` 与 `git diff --check` 通过。
 
 ## 10. 创建 Pull Request
 

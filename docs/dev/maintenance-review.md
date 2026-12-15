@@ -70,7 +70,7 @@ Node 回归覆盖直连/代理路由、伪主机拒绝、拖动坐标与取消�
 
 本次升级在本地真实浏览器中验证 Tesseract 7 在直连及完整 WebVPN 前端脚本环境识别 ABC123，以及 snapdom 3.1 在两种环境生成内容正确的 750×350 图片（原元素 300×140，2.5 倍）。ONNX 使用实际 1.30.0 运行时和现有量化模型在两种环境进行初始化及推理。
 
-实测工作区为仓库原目录，分支 `feat/site-maintenance-local`；安装新构建的 `dist/better-nxu.user.js` 完成 ScriptCat 回归。普通开发页可运行 `pnpm dev`；zylib 的 Service Worker 会代理本地开发模块，应改用 `pnpm dev:build` 并更新 ScriptCat 中的完整脚本，详见[开发说明](development.md#zylib-阅读页的开发入口-mime-错误)。本地独立 Chrome 已用模拟 Service Worker/GM 复现该 MIME 错误，并验证完整脚本可正常复制；此验证不代表真实校园登录态已通过。
+实测工作区为仓库原目录，分支 `feat/site-maintenance-local`；安装新构建的 `dist/better-nxu.user.js` 完成 ScriptCat 回归。所有站点均可运行 `pnpm dev` 并同步完整脚本，详见[开发说明](development.md#zylib-阅读页的开发入口-mime-错误)。本地独立 Chrome 已用模拟 Service Worker/GM 复现该 MIME 错误，并验证完整脚本可正常复制；此验证不代表真实校园登录态已通过。
 
 课表图片导出已补齐独立姓名确认：可使用配置学号对应的姓名，或只填写姓名；取消不导出，查询失败转手填。手填姓名不写入课表 owner，JSON 继续使用身份核验。回归覆盖首次图片命名、已核验姓名复用、空值/取消、异常文件名、确认期间切换课表/周次；本地页面验证两条姓名路径及文件名。
 

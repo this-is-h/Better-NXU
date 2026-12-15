@@ -8,9 +8,9 @@
   },
   "description": "提高各种 NXU 网站体验的用户脚本（Userscript）",
   "scripts": {
-    "dev": "vite",
-    "dev:build": "vite build --watch",
-    "build": "vite build",
+    "dev": "node scripts/dev.mjs",
+    "dev:build": "node scripts/dev.mjs --no-serve",
+    "build": "node scripts/build.mjs",
     "preview": "vite preview",
     "test": "node --import ./test/setup.mjs --test",
     "test:coverage": "node scripts/run-coverage.mjs",
@@ -19,7 +19,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "docs": "node scripts/verify-docs.mjs",
-    "check": "pnpm run docs && pnpm lint && pnpm test && pnpm build && node scripts/verify-meta.mjs",
+    "check": "pnpm run docs && pnpm lint && pnpm test && pnpm build",
     "prepare": "husky"
   },
   "lint-staged": {

@@ -69,9 +69,9 @@
 
 再次登录时留意页面顶部的提示。看到“已使用缓存”表示资源已从本地读取，浏览器仍需初始化引擎并处理图片。若每次都出现下载提示，请检查浏览器是否允许该站点保存数据、是否设置了退出时清理数据，以及可用存储空间。直连与 WebVPN 分别保存缓存。更换浏览器、清除站点数据或更新识别资源后，可能需要重新下载相应文件。
 
-如果 `pnpm dev` 中滑块正常，而安装脚本报 `Failed to construct 'Worker' ... cannot be accessed from origin`，请运行 `pnpm build`，在 ScriptCat 中更新 `dist/better-nxu.user.js`，停用开发脚本后完整刷新登录页。修复版从真实页面取得 WebVPN 地址转换器及配套 Blob/Worker API。分别检查 IDS 直连和 WebVPN 的首次识别、再次识别与失败后的手动操作；开发环境通过不能代替安装版验证。
+若报 `Failed to construct 'Worker' ... cannot be accessed from origin`，请在 ScriptCat 中更新 Better NXU，完整刷新登录页。分别检查 IDS 直连和 WebVPN 的首次识别、再次识别与失败后的手动操作。
 
-若报 `Unexpected identifier 'ArrayBuffer'`，也是 WebVPN 兼容问题：旧版创建 JavaScript Blob 时未先将二进制解码为文本。更新后需刷新整个登录页，使旧 Worker 和页面模块重新加载；使用 `pnpm dev` 调试时也需要刷新页面。
+若报 `Unexpected identifier 'ArrayBuffer'`，也是 WebVPN 兼容问题：旧版创建 JavaScript Blob 时未先将二进制解码为文本。更新后需刷新整个登录页，使旧 Worker 和页面模块重新加载。
 
 若出现 `Unexpected token` 或 `Failed to fetch dynamically imported module: blob:https://ids.nxu.edu.cn/...`，说明 WebVPN 改写了本地模块或其 Blob 来源。更新后的脚本会保留模块内容并还原真实 Blob 地址；请完整刷新登录页后重试。
 
@@ -182,9 +182,9 @@ OCR 不是安全验证绕过，只是读取当前页面验证码，准确率受�
 
 ### 开发脚本报 `__vite-plugin-monkey.entry.js` MIME 错误
 
-若正在使用 `pnpm dev`，并看到入口请求变成 `https://kns.cnki.net/__vite-plugin-monkey.entry.js`、由 Service Worker 返回 `text/html`，这是 zylib 代理接管本地开发请求造成的，脚本主程序尚未启动。
+如果 `__vite-plugin-monkey.entry.js` 的请求被 zylib 的 Service Worker 转到知网并返回 `text/html`，请在 ScriptCat 中停用旧的 `server:Better NXU`，更新 Better NXU 并刷新阅读页。保留 zylib 的 Service Worker，阅读页面依靠它加载资源。
 
-运行 `pnpm build`，在 ScriptCat 中停用 `server:Better NXU`，安装或更新 `dist/better-nxu.user.js`，然后完整刷新阅读页。仅启用一份 Better NXU，确认 Network 中不再请求该开发入口。不要注销 zylib 的 Service Worker，阅读页面本身也依赖它。持续修改代码时可使用 `pnpm dev:build`；构建完成后仍需更新 ScriptCat 中的脚本，详见[开发说明](../dev/development.md#zylib-阅读页的开发入口-mime-错误)。
+本地调试可运行 `pnpm dev`，从终端显示的安装地址更新脚本，或将 `dist/better-nxu.user.js` 同步到 ScriptCat。详见[开发说明](../dev/development.md#zylib-阅读页的开发入口-mime-错误)。
 
 ### 已安装构建脚本，但没有复制提示
 

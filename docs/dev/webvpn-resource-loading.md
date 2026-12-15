@@ -12,7 +12,7 @@
 | `Unexpected identifier 'ArrayBuffer'`，调用栈包含网关 `main.js`                                                            | 网关的 JavaScript Blob hook 将 `ArrayBuffer` 隐式转成 `[object ArrayBuffer]`                             | JavaScript 先用 `TextDecoder` 解码；WASM 和模型保留二进制                                         |
 | `SyntaxError: Unexpected token (79:31)`，解析栈来自网关 `main.js`                                                          | 网关把模块源码作为普通脚本包装解析，无法处理该 `.mjs` 中的顶层 `await`                                   | 使用无 MIME 内层 Blob，再用外层 Blob 设置 JavaScript MIME，避免源码被重新解析                     |
 | `Not allowed to load local resource: blob:https://ids.nxu.edu.cn/...` 或 `Failed to fetch dynamically imported module`     | `createObjectURL()` 返回的真实 WebVPN 来源被伪装成 IDS 来源；原生动态 `import()` 不会自动还原            | 使用页面已有 `vpn_rewrite_url()` 转回真实 Blob URL，再传给模块加载器                              |
-| `pnpm dev` 正常，安装版报 `Failed to construct 'Worker' ... cannot be accessed from origin`                                | ScriptCat 沙箱 `window` 与真实页面不同；从沙箱读取不到页面的地址还原函数，或混用了两侧的 Blob/Worker API | 从 `#gm` 导入 `unsafeWindow`；Blob、URL 创建/回收、Worker 和 `vpn_rewrite_url` 统一使用该页面对象 |
+| `Failed to construct 'Worker' ... cannot be accessed from origin`                                                          | ScriptCat 沙箱 `window` 与真实页面不同；从沙箱读取不到页面的地址还原函数，或混用了两侧的 Blob/Worker API | 从 `#gm` 导入 `unsafeWindow`；Blob、URL 创建/回收、Worker 和 `vpn_rewrite_url` 统一使用该页面对象 |
 | `no available backend found. ERR: [wasm] ...`                                                                              | 上层汇总错误；本次实际失败是动态模块加载                                                                 | 先读嵌套错误，检查 `.mjs` 与 `.wasm`，不要仅更换推理后端                                          |
 | 一直显示初始化中，没有进入错误提示                                                                                         | 上游把初始化错误放在 `id: 0` 的 Worker 消息中，但调用方未处理；也可能是下载未结束                        | 初始化也注册待处理消息，设置下载/初始化超时，失败清理后允许重试                                   |
 
@@ -142,7 +142,7 @@ const session = await ort.InferenceSession.create(modelBytes, {
 
 ## 4. 下次遇到问题的排查顺序
 
-1. **确认正在运行的版本。** 日志中有 `127.0.0.1:5173/src/...` 表示正在使用开发服务。改动资源加载或 Worker 后完整刷新登录页；HMR 不会自动替换已经运行的 Worker。
+1. **确认正在运行的版本。** 用 `pnpm dev` 构建后，将 `dist/better-nxu.user.js` 同步到 ScriptCat，完整刷新登录页以重新加载 Worker。
 2. **画出实际依赖链。** 不仅查看入口库，还查它创建的 Worker、动态模块、WASM 和模型请求。逐一确认是否仍有外链。
 3. **先确认下载内容。** JS 收到 HTML 时先解决加载来源；记录状态和 MIME 即可，不输出完整登录 HTML、图片或认证参数。
 4. **确认构造 Blob 时传入的类型。** JavaScript 是解码后的源码，WASM/模型是二进制；JavaScript Blob 应包含内层 Blob，避免网关重写内容。
@@ -198,7 +198,7 @@ pnpm test:coverage
 
 ### ScriptCat 真实页面
 
-本地 GM 桥不能验证真实 ScriptCat 下载、学校 CSP、完整登录态及最终校验结果。安装 `dist/better-nxu.user.js`，或完整刷新 `pnpm dev` 对应的登录页，分别检查 IDS 直连和 WebVPN；确认不再出现代理 CDN 的 HTML MIME 错误、ArrayBuffer 语法错误和伪装来源的动态导入错误。
+在 ScriptCat 中使用已同步的完整脚本，分别检查 IDS 直连和 WebVPN 登录页的资源下载、CSP 和识别结果。确认控制台没有代理 CDN 的 HTML MIME 错误、ArrayBuffer 语法错误或 Blob 动态导入错误。
 
 保留手动处理入口。验证记录区分“本地加载了完整网关脚本”“真实模型推理通过”和“ScriptCat 登录流程通过”，避免把其中一项等同于另外两项。
 
