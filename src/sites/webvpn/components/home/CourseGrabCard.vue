@@ -8,7 +8,7 @@ defineProps({
   menuTarget: { type: Object, default: null },
 });
 
-const { selectedIp, status, cards, detect, selectIp } = useCourseGrab();
+const { selectedIp, status, checking, ipStatuses, cards, detect, selectIp } = useCourseGrab();
 const statusLabels = {
   checking: '正在检测连通性，暂用',
   available: '已自动选择',
@@ -23,7 +23,8 @@ onMounted(detect);
   <Teleport :to="menuTarget || heading">
     <CourseGrabMenu
       :selected-ip="selectedIp"
-      :checking="status === 'checking'"
+      :checking="checking"
+      :ip-statuses="ipStatuses"
       :class="{ 'wrdvpn-navbar__user': menuTarget }"
       @select="selectIp"
       @detect="detect({ notify: true })"
