@@ -76,6 +76,7 @@ GM API 从 vite-plugin-monkey 官方客户端别名 `#gm` 按需静态导入。�
 - `isTrustedIdsContext(ctx)`：只接受 IDS 直连或真实主机为 IDS 的 WebVPN 上下文。
 - `isWebVpnIdsLoginRoute(ctx)`：可信代理 IDS 且真实路径包含 `/authserver/login`。
 - `isWebVpnIdsReAuthRoute(ctx)`：可信代理 IDS 且真实路径包含 `/authserver/reAuthCheck/`。
+- `resolveSysaqPage(context)` 根据直连或 WebVPN 地址的 `realHost` 和 `realPath` 识别实验室平台首页、入口页和认证页。
 
 前三项是凭证访问的安全边界，路由和认证业务入口都要使用。`isCnkiReaderRoute()` / `isWanfangReaderRoute()` 统一直连与代理阅读路径；`isWebVpnToolsRoute(ctx, bodyHtml)` / `isWebVpnFailedRoute(ctx, bodyHtml)` 区分工具直接入口、旧标记入口与普通失败页。
 
@@ -199,6 +200,8 @@ UI 应优先按 `error.code` 分流，`message` 用于用户提示和诊断，�
 - `excel-build.js`：`buildJwglExcelTables(schedule)`，生成课表和课程明细二维数组，不直接调用 XLSX。
 - `schema.js`：`schemaVersion`、`timezone`、`timezoneOffset`、`periodTimes`。
 
+解析日历时，`parsePeriodText()` 支持中文节次、范围和离散节次。节次缺失或无效时，`eventToLesson()` 根据起止时间推算节次。`splitGroupsAndTeachers()` 将体育课中可识别的运动项目归入分组，其后的教师姓名按原顺序保留。
+
 内核规则：`normalize()` 会深拷贝并校验 Schema、ID、周次、星期和节次；外部数据进入 UI 前必须先归一。不要在组件内另写一套课表结构。
 
 ## 7. `src/crypto`
@@ -251,7 +254,7 @@ UI 应优先按 `error.code` 分流，`message` 用于用户提示和诊断，�
 - `components/tools/use-teacher-search.js`：管理教师查询的滚动批次、单次预取、加载状态、失败续传与旧请求/等待取消，每批最多请求 3 页，批内间隔 200ms，批间延时 1 秒。
 - `components/tools/ics-id.js`：导出 `getIcsId(options)`、`getStudentOwner(studentId, options)`，用于获取课表分享 ID 和验证当前登录学生身份；`options.signal` 支持取消，`timeoutMs` 默认 15 秒。
 - `components/tools/schedule-file.js`：导出 `parseScheduleFileContent(text, options)`，处理明文/加密课表导入和密钥协商。
-- `components/tools/schedule-view.js`：导出 `personalDays`、`personalPeriodRows`、`getTotalWeeks`、`courseColor`、`splitConsecutivePeriods`、`buildPersonalCourseEntries`、`buildPersonalCourseLayout`、`isOnlineLesson`、`getLessonAvailability`、`formatAvailabilityWeeks`、`buildPersonalFreeGrid`。
+- `components/tools/schedule-view.js` 中的 `buildPersonalCourseEntries` 先按课程、周次、星期、日期、教师和地点合并连续节次，再汇总各周安排。第 5、9 节分别是下午和晚上的起点，只有原始记录跨越休息时段时才连续显示。`buildPersonalCourseLayout` 为时间重叠的卡片分配列，课时统计和空闲分析使用原始课次。
 - `pages/failed.page.js`：按配置关闭失败页。
 
 文献阅读页已归属 `sites/cnki/pages/reader.page.js` 与 `sites/wanfang/pages/reader.page.js`，直连和代理共用入口。
@@ -263,7 +266,7 @@ UI 应优先按 `error.code` 分流，`message` 用于用户提示和诊断，�
 - `portal/components/hall-injector.js`：等待门户 iframe 和应用列表，注入四组卡片；按 DOM id 幂等且合并并发。
 - `sslvpn/pages/settings.page.js`：接管并挂载设置页。
 - `sslvpn/pages/about.page.js`：读取资源、接管并挂载关于页。
-- `sysaq/pages/login.page.js` 识别登录按钮后在当前路径追加 `login`，保留 WebVPN 前缀、查询参数和片段。`sysaq/pages/auth.page.js` 点击统一身份认证链接。两页共用 `sysaq/auth/wait-for-login-control.js`，最多等待 15 秒，用户手动登录或离开当前路径后停止等待。
+- `sysaq/pages/login.page.js` 在首页或平台入口识别登录按钮后进入 `/lab-platform/login`，保留 WebVPN 前缀、查询参数和片段。页面直接切换到认证页时，由 `sysaq/pages/auth.page.js` 点击统一身份认证链接。两页共用 `sysaq/auth/wait-for-login-control.js`，每个控件最多等待 15 秒，用户手动登录、离开页面或切换到无关路径时停止等待。
 - `weixin/pages/fast-login.page.js`：快速登录参数和按钮。
 - `pingjiao/pages/notify.page.js`：仅提示自动评教未实现。
 - `tuanwei/pages/download.page.js`：读取开关、保证同页单次运行，统一用通知适配器显示 toast（单条常驻进度，成功/失败/手动接管时替换，离页清理）；`components/auto-download.js` 处理识别、三次上限与手动接管，`components/attachment.js` 校验附件并等待下载回调。

@@ -60,14 +60,14 @@ function buildCourseColors(courses) {
 }
 
 /** 连续节次分段（1.x 行 6686-6694）。 */
-export function splitConsecutivePeriods(periods) {
+export function splitConsecutivePeriods(periods, breaks) {
   const values = [...new Set((periods || []).map(Number))]
     .filter((period) => Number.isInteger(period) && period >= 1 && period <= 10)
     .sort((left, right) => left - right);
   const segments = [];
   values.forEach((period) => {
     const segment = segments[segments.length - 1];
-    if (!segment || period !== segment[segment.length - 1] + 1) {
+    if (!segment || period !== segment[segment.length - 1] + 1 || breaks?.has(period)) {
       segments.push([period]);
     } else {
       segment.push(period);
@@ -76,17 +76,33 @@ export function splitConsecutivePeriods(periods) {
   return segments;
 }
 
-/** 个人课表课程条目（按课程/星期/节次分组 + 教师/教室变体，1.x 行 6695-6766）。 */
-export function buildPersonalCourseEntries(data, week = 0) {
+function collectDailyLessons(data, week) {
   const maps = getMaps(data);
+  const days = new Map();
+  for (const lesson of data.lessons) {
+    if (week && lesson.week !== week) continue;
+    const detail = getLessonDetail(maps, lesson);
+    const teachers = detail.teachers.length ? [...detail.teachers].sort() : detail.teacherText;
+    const variantKey = JSON.stringify([teachers, detail.schedule.campusOrBuilding || '', detail.room]);
+    const key = JSON.stringify([lesson.courseId, lesson.week, lesson.weekday, lesson.date, variantKey]);
+    if (!days.has(key)) {
+      days.set(key, { lesson, detail, variantKey, periods: [], breaks: new Set([5, 9]) });
+    }
+    const day = days.get(key);
+    day.periods.push(...lesson.periods);
+    for (const start of day.breaks) {
+      if (lesson.periods.includes(start - 1) && lesson.periods.includes(start)) day.breaks.delete(start);
+    }
+  }
+  return days.values();
+}
+
+export function buildPersonalCourseEntries(data, week = 0) {
   const colors = buildCourseColors(data.courses);
   const groups = new Map();
-  data.lessons
-    .filter((lesson) => !week || lesson.week === week)
-    .forEach((lesson) => {
-      const detail = getLessonDetail(maps, lesson);
-      const teachers = detail.teachers || [];
-      const periods = [...lesson.periods].sort((left, right) => left - right);
+  for (const day of collectDailyLessons(data, week)) {
+    const { lesson, detail, variantKey } = day;
+    for (const periods of splitConsecutivePeriods(day.periods, day.breaks)) {
       const groupKey = [lesson.courseId, lesson.weekday, periods.join(',')].join('|');
       if (!groups.has(groupKey)) {
         groups.set(groupKey, {
@@ -94,14 +110,12 @@ export function buildPersonalCourseEntries(data, week = 0) {
           name: detail.course.name || '未命名课程',
           weekday: lesson.weekday,
           periods,
-          periodText: lesson.periodText || formatPeriods(periods),
+          periodText: formatPeriods(periods),
           color: colors.get(lesson.courseId),
           variants: new Map(),
         });
       }
       const group = groups.get(groupKey);
-      const teacherKey = [...teachers].sort().join('、');
-      const variantKey = JSON.stringify([teacherKey, detail.room]);
       if (!group.variants.has(variantKey)) {
         group.variants.set(variantKey, {
           key: variantKey,
@@ -111,7 +125,8 @@ export function buildPersonalCourseEntries(data, week = 0) {
         });
       }
       group.variants.get(variantKey).weeks.push(lesson.week);
-    });
+    }
+  }
 
   const totalWeeks = getTotalWeeks(data);
   return [...groups.values()].map((group) => {

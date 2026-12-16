@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { parseScheduleJson, classifyScheduleFileContent } from '../src/crypto/parse.js';
 import { parseIcs } from '../src/schedule/index.js';
+import { parseCourseDescription, parsePeriodText } from '../src/schedule/ics-parser.js';
 import { encryptSchedule, generateKeyPair } from '../src/crypto/index.js';
 
 const ICS_FIXTURE = [
@@ -19,6 +20,33 @@ const ICS_FIXTURE = [
   'END:VEVENT',
   'END:VCALENDAR',
 ].join('\r\n');
+
+test('日历保留体育项目分组，并区分多名教师和省略分组的安排', () => {
+  const description = (middle) => parseCourseDescription('14:00/15:35/5-6/' + middle + '/校区甲/场地甲', {});
+  const grouped = description('体育一/游泳/甲乙/丙丁');
+  assert.deepEqual(grouped.groups, ['游泳']);
+  assert.deepEqual(grouped.teachers, ['甲乙', '丙丁']);
+  assert.equal(grouped.teacherText, '甲乙、丙丁');
+  for (const value of ['高等数学/甲乙/丙丁', '体育一/甲乙/丙丁', '体育一//甲乙/丙丁', '体育一/甲乙、丙丁']) {
+    const ungrouped = description(value);
+    assert.deepEqual(ungrouped.groups, []);
+    assert.deepEqual(ungrouped.teachers, ['甲乙', '丙丁']);
+  }
+});
+
+test('日历识别带中文标记和空格的节次范围，范围无效时按起止时间计算', () => {
+  assert.deepEqual(parsePeriodText('第 5 - 8 节'), [5, 6, 7, 8]);
+  assert.deepEqual(parsePeriodText('第1节、第3至4节，4'), [1, 3, 4]);
+  assert.deepEqual(parsePeriodText('1 3,5-6'), [1, 3, 5, 6]);
+  const calendar = ICS_FIXTURE.replace(
+    'SUMMARY:高等数学',
+    'DESCRIPTION:08:10/09:45/1-11/高等数学/甲乙/校区甲/教室甲'
+  );
+  const data = parseIcs(calendar);
+  assert.deepEqual(data.lessons[0].periods, [1, 2]);
+  assert.equal(data.lessons[0].periodText, '1-2');
+  assert.equal(data.courses[0].schedules[0].periodText, '1-2');
+});
 
 test('parseScheduleJson round-trips a valid schedule', () => {
   const schedule = parseIcs(ICS_FIXTURE);

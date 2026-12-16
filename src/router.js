@@ -47,6 +47,7 @@ import {
   isWebVpnToolsRoute,
   isWebVpnFailedRoute,
   isTuanweiDownloadRoute,
+  resolveSysaqPage,
 } from './utils/route-guards.js';
 
 /**
@@ -260,34 +261,17 @@ const JUDGE_TABLE = [
     test: (c) => isWebVpnFailedRoute(c, document.body?.innerHTML || ''),
   },
 
-  // === webvpn 代理 sysaq：实验室安全教育平台（1.x 行 2425-2434）===
-  // webvpn 代理 sysaq.nxu.edu.cn，命中后按 realPath 细分 login/auth（注入逻辑与直连 sysaq 同一组
-  //  sites/sysaq/pages/{login,auth}.page.js，仅判定来源 path 不同）。
-  //  须在 webvpn home 后——realHost=sysaq（非主域 webvpn.nxu.edu.cn），与 home 的 isWebvpnHost 判定互斥、
-  //  与文献阅读页（真实主机为 cnki/wanfang）亦互斥，序无歧义。放 tools/failed 后：sysaq 页 path 非
-  //  /wengine-vpn/failed，tools/failed 不命中，与本 entry 互斥；与 1.x webvpn 分支行序大体对应（cnki/wanfang/
-  //  failed/sysaq/portal），实因各 agent entry host/path 互斥，顺序不构成正确性约束。
-  // login：realPath 精确 '/lab-platform/'（1.x 行 2427）→ 点"点击登录"跳 /lab-platform/login。
   {
     site: 'sysaq',
     page: 'login',
     register: registerSysaqLogin,
-    test: (c) =>
-      c.isWebvpn &&
-      isWebVpnRealHost(c.vpnContext, 'sysaq.nxu.edu.cn') &&
-      (c.vpnContext?.realPath || '') === '/lab-platform/',
+    test: (c) => resolveSysaqPage(c.vpnContext) === 'login',
   },
-  // auth：realPath 含 '/lab-platform/login'（1.x 行 2431 子串）→ 点"统一身份认证登录"跳统一认证。
-  //  与 login 互斥：realPath 精确 '/lab-platform/' 不含 '/lab-platform/login' 子串；含 '/lab-platform/login'
-  //  的 realPath 不等于 '/lab-platform/'。login entry 精确、auth entry 子串，顺序无关（互斥）。
   {
     site: 'sysaq',
     page: 'auth',
     register: registerSysaqAuth,
-    test: (c) =>
-      c.isWebvpn &&
-      isWebVpnRealHost(c.vpnContext, 'sysaq.nxu.edu.cn') &&
-      (c.vpnContext?.realPath || '').indexOf('/lab-platform/login') !== -1,
+    test: (c) => resolveSysaqPage(c.vpnContext) === 'auth',
   },
 
   // === webvpn 代理 portal：新版信息门户应用中心（1.x 行 2436-2456）===
@@ -299,23 +283,6 @@ const JUDGE_TABLE = [
     page: 'hall',
     register: registerPortalHall,
     test: (c) => c.isWebvpn && isWebVpnRealHost(c.vpnContext, 'portal.nxu.edu.cn'),
-  },
-
-  // === sysaq 直连：实验室安全教育平台（1.x 行 2545-2554）===
-  // host='sysaq.nxu.edu.cn' 时按 path 细分（注入与代理形态共用同一组 auth 函数）。
-  // login：path 精确 '/lab-platform/'（1.x 行 2547）。
-  {
-    site: 'sysaq',
-    page: 'login',
-    register: registerSysaqLogin,
-    test: (c) => c.host === 'sysaq.nxu.edu.cn' && c.path === '/lab-platform/',
-  },
-  // auth：path 含 '/lab-platform/login'（1.x 行 2551 子串）。与 login 互斥（同代理形态推理）。
-  {
-    site: 'sysaq',
-    page: 'auth',
-    register: registerSysaqAuth,
-    test: (c) => c.host === 'sysaq.nxu.edu.cn' && c.path.indexOf('/lab-platform/login') !== -1,
   },
 
   // === pingjiao：评教系统 jsfzyjxzlxt.nxu.edu.cn（1.x 行 2475-2483）===

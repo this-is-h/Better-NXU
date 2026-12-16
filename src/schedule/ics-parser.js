@@ -192,13 +192,15 @@ export function parseCourseDescription(description, fallback) {
     .split('/')
     .map(normalizeText);
   if (parts.length >= 7) {
-    const middle = splitGroupsAndTeachers(parts.slice(4, -2));
+    const name = parts[3] || fallback.summary;
+    const periods = parsePeriodText(parts[2]);
+    const middle = splitGroupsAndTeachers(parts.slice(4, -2), name);
     return {
       startTime: parts[0],
       endTime: parts[1],
-      periodText: parts[2],
-      periods: parsePeriodText(parts[2]),
-      name: parts[3] || fallback.summary,
+      periodText: periods.length ? parts[2] : '',
+      periods,
+      name,
       groups: middle.groups,
       teachers: middle.teachers,
       teacherText: middle.teacherText,
@@ -221,13 +223,14 @@ export function parseCourseDescription(description, fallback) {
 }
 
 /** 从值的尾部剥离教师部分（1.x 行 677-691）。 */
-export function splitGroupsAndTeachers(values) {
+export function splitGroupsAndTeachers(values, courseName = '') {
   const items = values.map(normalizeText).filter(Boolean);
+  const hasSportsGroup =
+    /^(?:大学|公共)?体育/.test(courseName) &&
+    /(?:球|武术|游泳|田径|跆拳道|太极拳|瑜伽|健美操|体育舞蹈)$/.test(items[0]);
   let teacherIndex = items.length;
-  for (let index = items.length - 1; index >= 0; index--) {
-    if (isLikelyTeacherText(items[index])) teacherIndex = index;
-    else break;
-  }
+  const firstTeacher = hasSportsGroup ? 1 : 0;
+  while (teacherIndex > firstTeacher && isLikelyTeacherText(items[teacherIndex - 1])) teacherIndex--;
   if (teacherIndex === items.length && items.length >= 2) teacherIndex = items.length - 1;
   const teachers = splitTeacherNames(items.slice(teacherIndex).join('、'));
   return {
@@ -267,16 +270,19 @@ export function splitTeacherNames(text) {
 /** "第1-3节"/"1,3" → 节次数值数组（1.x 行 710-721）。 */
 export function parsePeriodText(text) {
   const result = [];
-  String(text || '')
-    .split(/[,\s，、]+/)
-    .forEach((part) => {
-      const range = part.match(/^(\d+)\s*-\s*(\d+)$/);
-      if (range) {
-        for (let value = Number(range[1]); value <= Number(range[2]); value++) result.push(value);
-      } else if (Number.isFinite(Number(part)) && part !== '') {
-        result.push(Number(part));
-      }
-    });
+  const parts = String(text || '')
+    .replace(/[第节]/g, '')
+    .replace(/\s*[-–—~～至]\s*/g, '-')
+    .split(/[,\s，、]+/);
+  for (const part of parts) {
+    if (!part) continue;
+    const range = part.match(/^(\d+)(?:-(\d+))?$/);
+    if (!range) return [];
+    const start = Number(range[1]);
+    const end = Number(range[2] ?? range[1]);
+    if (start < 1 || end > periodTimes.length || start > end) return [];
+    for (let period = start; period <= end; period++) result.push(period);
+  }
   return uniqueNumbers(result);
 }
 
