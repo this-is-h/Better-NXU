@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Better NXU
 // @namespace    https://thisish.com/
-// @version      2.2.0
+// @version      2.2.1
 // @author       H
 // @description  这是一个提高各种 NXU 网站体验的用户脚本（Userscript）
 // @match        *://webvpn.nxu.edu.cn/*
@@ -3088,6 +3088,13 @@ self.onmessage = async (e) => {
 		if (!ctx.isWebvpn) return ctx.host === "jwgl.nxu.edu.cn" || ctx.isJwglIp === true;
 		const vpn = ctx.vpnContext;
 		return Boolean(vpn?.viaVpn && (vpn.realHost === "jwgl.nxu.edu.cn" || isJwglBackup(vpn.realHost, vpn.port)));
+	}
+	function resolveSysaqPage(context) {
+		if (context?.realHost !== "sysaq.nxu.edu.cn") return null;
+		const path = context.realPath;
+		if (path === "/" || path === "/lab-platform" || path === "/lab-platform/") return "login";
+		if (/^\/lab-platform\/login(?:\/|$)/.test(path)) return "auth";
+		return null;
 	}
 	function isTuanweiDownloadRoute(ctx) {
 		try {
@@ -10815,13 +10822,15 @@ self.onmessage = async (e) => {
 	function parseCourseDescription(description, fallback) {
 		const parts = String(description || "").split("/").map(normalizeText);
 		if (parts.length >= 7) {
-			const middle = splitGroupsAndTeachers(parts.slice(4, -2));
+			const name = parts[3] || fallback.summary;
+			const periods = parsePeriodText(parts[2]);
+			const middle = splitGroupsAndTeachers(parts.slice(4, -2), name);
 			return {
 				startTime: parts[0],
 				endTime: parts[1],
-				periodText: parts[2],
-				periods: parsePeriodText(parts[2]),
-				name: parts[3] || fallback.summary,
+				periodText: periods.length ? parts[2] : "",
+				periods,
+				name,
 				groups: middle.groups,
 				teachers: middle.teachers,
 				teacherText: middle.teacherText,
@@ -10842,11 +10851,12 @@ self.onmessage = async (e) => {
 			room: fallback.location
 		};
 	}
-	function splitGroupsAndTeachers(values) {
+	function splitGroupsAndTeachers(values, courseName = "") {
 		const items = values.map(normalizeText).filter(Boolean);
+		const hasSportsGroup = /^(?:大学|公共)?体育/.test(courseName) && /(?:球|武术|游泳|田径|跆拳道|太极拳|瑜伽|健美操|体育舞蹈)$/.test(items[0]);
 		let teacherIndex = items.length;
-		for (let index = items.length - 1; index >= 0; index--) if (isLikelyTeacherText(items[index])) teacherIndex = index;
-		else break;
+		const firstTeacher = hasSportsGroup ? 1 : 0;
+		while (teacherIndex > firstTeacher && isLikelyTeacherText(items[teacherIndex - 1])) teacherIndex--;
 		if (teacherIndex === items.length && items.length >= 2) teacherIndex = items.length - 1;
 		const teachers = splitTeacherNames(items.slice(teacherIndex).join("、"));
 		return {
@@ -10867,11 +10877,16 @@ self.onmessage = async (e) => {
 	}
 	function parsePeriodText(text) {
 		const result = [];
-		String(text || "").split(/[,\s，、]+/).forEach((part) => {
-			const range = part.match(/^(\d+)\s*-\s*(\d+)$/);
-			if (range) for (let value = Number(range[1]); value <= Number(range[2]); value++) result.push(value);
-			else if (Number.isFinite(Number(part)) && part !== "") result.push(Number(part));
-		});
+		const parts = String(text || "").replace(/[第节]/g, "").replace(/\s*[-–—~～至]\s*/g, "-").split(/[,\s，、]+/);
+		for (const part of parts) {
+			if (!part) continue;
+			const range = part.match(/^(\d+)(?:-(\d+))?$/);
+			if (!range) return [];
+			const start = Number(range[1]);
+			const end = Number(range[2] ?? range[1]);
+			if (start < 1 || end > periodTimes.length || start > end) return [];
+			for (let period = start; period <= end; period++) result.push(period);
+		}
 		return uniqueNumbers(result);
 	}
 	function periodsFromTimes(startTime, endTime) {
@@ -13176,49 +13191,78 @@ self.onmessage = async (e) => {
 			return [id, `hsl(${hue.toFixed(3)} 65% ${lightness}%)`];
 		}));
 	}
-	function splitConsecutivePeriods(periods) {
+	function splitConsecutivePeriods(periods, breaks) {
 		const values = [...new Set((periods || []).map(Number))].filter((period) => Number.isInteger(period) && period >= 1 && period <= 10).sort((left, right) => left - right);
 		const segments = [];
 		values.forEach((period) => {
 			const segment = segments[segments.length - 1];
-			if (!segment || period !== segment[segment.length - 1] + 1) segments.push([period]);
+			if (!segment || period !== segment[segment.length - 1] + 1 || breaks?.has(period)) segments.push([period]);
 			else segment.push(period);
 		});
 		return segments;
 	}
-	function buildPersonalCourseEntries(data, week = 0) {
+	function collectDailyLessons(data, week) {
 		const maps = getMaps(data);
+		const days = new Map();
+		for (const lesson of data.lessons) {
+			if (week && lesson.week !== week) continue;
+			const detail = getLessonDetail(maps, lesson);
+			const teachers = detail.teachers.length ? [...detail.teachers].sort() : detail.teacherText;
+			const variantKey = JSON.stringify([
+				teachers,
+				detail.schedule.campusOrBuilding || "",
+				detail.room
+			]);
+			const key = JSON.stringify([
+				lesson.courseId,
+				lesson.week,
+				lesson.weekday,
+				lesson.date,
+				variantKey
+			]);
+			if (!days.has(key)) days.set(key, {
+				lesson,
+				detail,
+				variantKey,
+				periods: [],
+				breaks: new Set([5, 9])
+			});
+			const day = days.get(key);
+			day.periods.push(...lesson.periods);
+			for (const start of day.breaks) if (lesson.periods.includes(start - 1) && lesson.periods.includes(start)) day.breaks.delete(start);
+		}
+		return days.values();
+	}
+	function buildPersonalCourseEntries(data, week = 0) {
 		const colors = buildCourseColors(data.courses);
 		const groups = new Map();
-		data.lessons.filter((lesson) => !week || lesson.week === week).forEach((lesson) => {
-			const detail = getLessonDetail(maps, lesson);
-			const teachers = detail.teachers || [];
-			const periods = [...lesson.periods].sort((left, right) => left - right);
-			const groupKey = [
-				lesson.courseId,
-				lesson.weekday,
-				periods.join(",")
-			].join("|");
-			if (!groups.has(groupKey)) groups.set(groupKey, {
-				key: groupKey,
-				name: detail.course.name || "未命名课程",
-				weekday: lesson.weekday,
-				periods,
-				periodText: lesson.periodText || formatPeriods(periods),
-				color: colors.get(lesson.courseId),
-				variants: new Map()
-			});
-			const group = groups.get(groupKey);
-			const teacherKey = [...teachers].sort().join("、");
-			const variantKey = JSON.stringify([teacherKey, detail.room]);
-			if (!group.variants.has(variantKey)) group.variants.set(variantKey, {
-				key: variantKey,
-				teacherText: detail.teacherText || "",
-				room: detail.room || "",
-				weeks: []
-			});
-			group.variants.get(variantKey).weeks.push(lesson.week);
-		});
+		for (const day of collectDailyLessons(data, week)) {
+			const { lesson, detail, variantKey } = day;
+			for (const periods of splitConsecutivePeriods(day.periods, day.breaks)) {
+				const groupKey = [
+					lesson.courseId,
+					lesson.weekday,
+					periods.join(",")
+				].join("|");
+				if (!groups.has(groupKey)) groups.set(groupKey, {
+					key: groupKey,
+					name: detail.course.name || "未命名课程",
+					weekday: lesson.weekday,
+					periods,
+					periodText: formatPeriods(periods),
+					color: colors.get(lesson.courseId),
+					variants: new Map()
+				});
+				const group = groups.get(groupKey);
+				if (!group.variants.has(variantKey)) group.variants.set(variantKey, {
+					key: variantKey,
+					teacherText: detail.teacherText || "",
+					room: detail.room || "",
+					weeks: []
+				});
+				group.variants.get(variantKey).weeks.push(lesson.week);
+			}
+		}
 		const totalWeeks = getTotalWeeks(data);
 		return [...groups.values()].map((group) => {
 			const variants = [...group.variants.values()].map((variant) => {
@@ -15495,14 +15539,10 @@ self.onmessage = async (e) => {
 	function findControl(selector, label) {
 		for (const element of document.querySelectorAll(selector)) if (controlText(element).includes(label) && !element.closest("[hidden], [disabled], [aria-disabled=\"true\"]")) return element;
 	}
-	async function waitForLoginControl(selector, label) {
-		const pathname = window.location.pathname;
-		const initial = findControl(selector, label);
-		if (initial) return {
-			control: initial,
-			pathname
-		};
+	function waitForLoginControl(page) {
+		const [selector, label] = page === "login" ? ["button", "点击登录"] : ["a", "统一身份认证登录"];
 		return new Promise((resolve) => {
+			let pathname;
 			const listeners = new AbortController();
 			const observer = new MutationObserver(() => check());
 			const timer = setTimeout(() => check(true), LOGIN_TIMEOUT_MS);
@@ -15519,7 +15559,13 @@ self.onmessage = async (e) => {
 				finish({});
 			}
 			function check(timedOut = false) {
-				if (window.location.pathname !== pathname) return cancel();
+				if (window.location.pathname !== pathname) {
+					if (pathname && page === "auth") return cancel();
+					pathname = window.location.pathname;
+					const current = resolveSysaqPage(parseWebVpnContext(window.location.href));
+					if (page === "login" && current === "auth") return finish({ redirectedToAuth: true });
+					if (current !== page) return cancel();
+				}
 				const control = findControl(selector, label);
 				if (control) finish({ control });
 				else if (timedOut) finish({ timedOut: true });
@@ -15534,6 +15580,7 @@ self.onmessage = async (e) => {
 				signal: listeners.signal
 			};
 			window.addEventListener("pagehide", cancel, options);
+			window.navigation?.addEventListener("currententrychange", () => check(), options);
 			document.addEventListener("click", onManualLogin, options);
 			document.addEventListener("input", onManualLogin, options);
 			observer.observe(document.documentElement, {
@@ -15546,33 +15593,35 @@ self.onmessage = async (e) => {
 					"aria-disabled"
 				]
 			});
+			check();
 		});
 	}
-	var console$9 = MyConsole("[sysaq.login]");
+	var console$9 = MyConsole("[sysaq.auth]");
 	async function register$4() {
 		installNotification();
-		console$9("进入实验室安全教育平台登录页");
-		const { control, pathname, timedOut } = await waitForLoginControl("button", "点击登录");
+		console$9("进入实验室安全教育平台认证页");
+		const { control, pathname, timedOut } = await waitForLoginControl("auth");
 		if (window.location.pathname !== pathname) return;
-		if (timedOut) console$9("未找到“点击登录”按钮，停止自动跳转，请手动登录", "", "warn");
-		if (!control) return;
-		toast("info", "正在前往实验室安全教育平台登录页…", 3);
-		console$9("识别到\"点击登录\"按钮，自动跳转认证页");
-		const url = new URL(window.location.href);
-		url.pathname = url.pathname.replace(/\/$/, "") + "/login";
-		window.location.href = url.toString();
-	}
-	var console$8 = MyConsole("[sysaq.auth]");
-	async function register$3() {
-		installNotification();
-		console$8("进入实验室安全教育平台认证页");
-		const { control, pathname, timedOut } = await waitForLoginControl("a", "统一身份认证登录");
-		if (window.location.pathname !== pathname) return;
-		if (timedOut) console$8("未找到“统一身份认证登录”链接，停止自动认证，请手动登录", "", "warn");
+		if (timedOut) console$9("未找到“统一身份认证登录”链接，停止自动认证，请手动登录", "", "warn");
 		if (!control) return;
 		toast("info", "正在前往统一身份认证页…", 3);
-		console$8("识别到\"统一身份认证登录\"链接，自动点击");
+		console$9("识别到\"统一身份认证登录\"链接，自动点击");
 		simulateClick(control);
+	}
+	var console$8 = MyConsole("[sysaq.login]");
+	async function register$3() {
+		installNotification();
+		console$8("进入实验室安全教育平台登录页");
+		const { control, pathname, timedOut, redirectedToAuth } = await waitForLoginControl("login");
+		if (window.location.pathname !== pathname) return;
+		if (redirectedToAuth) return register$4();
+		if (timedOut) console$8("未找到“点击登录”按钮，停止自动跳转，请手动登录", "", "warn");
+		if (!control) return;
+		toast("info", "正在前往实验室安全教育平台登录页…", 3);
+		console$8("识别到\"点击登录\"按钮，自动跳转认证页");
+		const url = new URL(window.location.href);
+		url.pathname = url.pathname.replace(/(?:\/lab-platform)?\/?$/, "/lab-platform/login");
+		window.location.href = url.toString();
 	}
 	var console$7 = MyConsole("[评教]");
 	async function register$2() {
@@ -16293,32 +16342,20 @@ self.onmessage = async (e) => {
 		{
 			site: "sysaq",
 			page: "login",
-			register: register$4,
-			test: (c) => c.isWebvpn && isWebVpnRealHost(c.vpnContext, "sysaq.nxu.edu.cn") && (c.vpnContext?.realPath || "") === "/lab-platform/"
+			register: register$3,
+			test: (c) => resolveSysaqPage(c.vpnContext) === "login"
 		},
 		{
 			site: "sysaq",
 			page: "auth",
-			register: register$3,
-			test: (c) => c.isWebvpn && isWebVpnRealHost(c.vpnContext, "sysaq.nxu.edu.cn") && (c.vpnContext?.realPath || "").indexOf("/lab-platform/login") !== -1
+			register: register$4,
+			test: (c) => resolveSysaqPage(c.vpnContext) === "auth"
 		},
 		{
 			site: "portal",
 			page: "hall",
 			register,
 			test: (c) => c.isWebvpn && isWebVpnRealHost(c.vpnContext, "portal.nxu.edu.cn")
-		},
-		{
-			site: "sysaq",
-			page: "login",
-			register: register$4,
-			test: (c) => c.host === "sysaq.nxu.edu.cn" && c.path === "/lab-platform/"
-		},
-		{
-			site: "sysaq",
-			page: "auth",
-			register: register$3,
-			test: (c) => c.host === "sysaq.nxu.edu.cn" && c.path.indexOf("/lab-platform/login") !== -1
 		},
 		{
 			site: "pingjiao",
