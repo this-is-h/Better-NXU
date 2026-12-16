@@ -247,7 +247,7 @@ UI 应优先按 `error.code` 分流，`message` 用于用户提示和诊断，�
 
 - `pages/home.page.js`：在原首页叠加版本弹窗、菜单和卡片组。
 - `components/home/*`：抢课、自定义工具、自定义站点、菜单和搜索浮球。
-- `components/home/use-course-grab.js` 维护当前页面的抢课 IP、检测状态和 8 张卡片。组件挂载后通过 WebVPN 并行请求每个 IP 的 `8080/index.action`，超时为 3 秒。只有成功响应的最终地址仍指向同一 IP 和端口才会采用。首个成功响应、手动选择或组件卸载都会取消其余请求。
+- `components/home/use-course-grab.js` 维护当前页面的抢课 IP、各 IP 的检测状态和 8 张卡片。组件挂载后通过 WebVPN 并行请求每个 IP 的 `8080/index.action`，超时为 3 秒。成功响应的最终地址须指向同一 IP 和端口。首个通过检测的 IP 会自动应用到卡片，其他地址继续检测。手动选择优先于本轮自动选择，组件卸载时取消未完成的请求。
 - 修改 `src/utils/jwgl-backup.js` 中的 `DEFAULT_JWGL_BACKUP_IP` 可切换 WebVPN 首页和信息门户的默认 IP。候选地址来自 `src/utils/webvpn-url.js` 的 `JWGL_BACKUP_TOKENS`。增删地址时同步检查 `scripts/verify-meta.mjs` 的匹配列表。
 - `pages/tools.page.js` + `ToolsApp.vue`：接管工具页。
 - `components/tools/teacher-search.js`：导出 `searchTeachers(name, page, options)`，执行可取消、带超时的分页 XML 教师查询。

@@ -39,7 +39,7 @@ function checkCards(picker, ip) {
   );
 }
 
-test('首页和门户先显示默认 IP，五个 WebVPN 入口并行检测，首个成功响应切换全部卡片', async (t) => {
+test('首个可用 IP 立即切换全部卡片，其余 IP 继续检测并分别更新状态', async (t) => {
   const { picker, calls } = setup(t);
   checkCards(picker, DEFAULT_JWGL_BACKUP_IP);
   const portal = PORTAL_CARDS.find((group) => group.id === 'betternxu-h-jwgl');
@@ -52,6 +52,8 @@ test('首页和门户先显示默认 IP，五个 WebVPN 入口并行检测，首
   await picker.detect();
   assert.equal(ding.getState().toasts.length, 0);
   assert.equal(picker.status.value, 'checking');
+  assert.equal(picker.checking.value, true);
+  assert.deepEqual(Object.values(picker.ipStatuses.value), Array(ips.length).fill('checking'));
   assert.deepEqual(calls.map(({ url }) => parseWebVpnContext(url).realHost).sort(), [...ips].sort());
   for (const { url, options } of calls) {
     assert.match(url, /^https:\/\/webvpn\.nxu\.edu\.cn\/http-8080\/[a-f0-9]+\/index\.action$/);
@@ -59,37 +61,60 @@ test('首页和门户先显示默认 IP，五个 WebVPN 入口并行检测，首
     assert.equal(options.mode, 'same-origin');
     assert.equal(options.redirect, 'follow');
   }
-  const winner = calls.find(({ url }) => parseWebVpnContext(url).realHost === '202.201.128.234');
+  const winnerIp = ips[3];
+  const winner = calls.find(({ url }) => parseWebVpnContext(url).realHost === winnerIp);
   winner.resolve({ ok: true, url: winner.url.replace('index.action', 'login.action') });
-  await pending;
+  await new Promise(setImmediate);
   assert.equal(picker.status.value, 'available');
+  assert.equal(picker.checking.value, true);
+  assert.equal(picker.ipStatuses.value[winnerIp], 'available');
+  assert.equal(picker.ipStatuses.value[ips[0]], 'checking');
+  checkCards(picker, winnerIp);
+
+  for (const call of calls.filter((call) => call !== winner)) {
+    const ok = parseWebVpnContext(call.url).realHost === ips[0];
+    assert.equal(call.options.signal.aborted, false);
+    call.resolve({ ok, url: call.url });
+  }
+  await pending;
+  assert.equal(picker.checking.value, false);
   assert.equal(ding.getState().toasts.length, 0);
-  checkCards(picker, '202.201.128.234');
-  assert.ok(calls.every((call) => call === winner || call.options.signal.aborted));
+  checkCards(picker, winnerIp);
+  assert.deepEqual(
+    ips.map((ip) => picker.ipStatuses.value[ip]),
+    ['available', 'unavailable', 'unavailable', 'available', 'unavailable']
+  );
 });
 
-test('失败页、认证页、其他主机、HTTP 错误和网络错误均保留默认卡片', async (t) => {
+test('失败页、认证页、端口不匹配、HTTP 错误和网络错误均保留默认卡片', async (t) => {
   const { picker, calls } = setup(t);
   const pending = picker.detect();
   calls[0].resolve({ ok: true, url: WEBVPN_BASE + '/wengine-vpn/failed?reason=timeout' });
   calls[1].resolve({ ok: true, url: buildWebVpnUrl('https://ids.nxu.edu.cn/authserver/login') });
-  calls[2].resolve({ ok: true, url: calls[1].url });
+  calls[2].resolve({ ok: true, url: calls[2].url.replace('/http-8080/', '/http-8081/') });
   calls[3].resolve({ ok: false, url: calls[3].url });
   calls[4].reject(new TypeError('网络错误'));
   await pending;
   checkCards(picker, DEFAULT_JWGL_BACKUP_IP);
   assert.equal(picker.status.value, 'failed');
+  assert.deepEqual(Object.values(picker.ipStatuses.value), Array(ips.length).fill('unavailable'));
   assert.equal(ding.getState().toasts.length, 0);
 });
 
-test('手动选择立即取消检测，迟到的响应无法修改当前 IP，再次检测可以切换', async (t) => {
+test('手动选择后继续更新各 IP 状态，下一轮重新检测时恢复自动选择', async (t) => {
   const { picker, calls } = setup(t);
   const pending = picker.detect();
   picker.selectIp('202.201.128.235');
-  assert.ok(calls.every(({ options }) => options.signal.aborted));
-  calls[0].resolve({ ok: true, url: calls[0].url });
+  checkCards(picker, ips[4]);
+  assert.equal(picker.checking.value, true);
+  for (const [index, call] of calls.entries()) {
+    assert.equal(call.options.signal.aborted, false);
+    call.resolve({ ok: index === 0, url: call.url });
+  }
   await pending;
   assert.equal(picker.status.value, 'manual');
+  assert.equal(picker.ipStatuses.value[ips[0]], 'available');
+  assert.equal(picker.ipStatuses.value[ips[4]], 'unavailable');
   checkCards(picker, '202.201.128.235');
   for (const ip of ips) {
     picker.selectIp(ip);
@@ -97,12 +122,19 @@ test('手动选择立即取消检测，迟到的响应无法修改当前 IP，�
   }
   picker.selectIp('unknown.example');
   checkCards(picker, ips.at(-1));
+  assert.equal(currentToast().type, 'warning');
+  assert.match(currentToast().title, /连通性检测未通过/);
 
   const retry = picker.detect();
-  const winner = calls.at(-2);
-  winner.resolve({ ok: true, url: winner.url });
+  assert.deepEqual(Object.values(picker.ipStatuses.value), Array(ips.length).fill('checking'));
+  const winner = calls.at(-1);
+  for (const call of calls.slice(ips.length)) {
+    call.resolve({ ok: call === winner, url: call.url });
+  }
   await retry;
   assert.equal(picker.status.value, 'available');
+  assert.equal(picker.ipStatuses.value[ips[0]], 'unavailable');
+  assert.equal(picker.ipStatuses.value[ips[4]], 'available');
   checkCards(picker, parseWebVpnContext(winner.url).realHost);
 });
 
@@ -113,13 +145,17 @@ test('超时后沿用上次选择，组件销毁时取消所有请求', async (t
   t.mock.timers.tick(3000);
   await pending;
   assert.equal(picker.status.value, 'failed');
+  assert.equal(picker.checking.value, false);
+  assert.deepEqual(Object.values(picker.ipStatuses.value), Array(ips.length).fill('unavailable'));
   checkCards(picker, '202.201.128.39');
   assert.ok(calls.every(({ options }) => options.signal.aborted));
 
   const retry = picker.detect();
   scope.stop();
+  calls.at(-1).resolve({ ok: true, url: calls.at(-1).url });
   await retry;
   assert.ok(calls.every(({ options }) => options.signal.aborted));
+  assert.deepEqual(Object.values(picker.ipStatuses.value), Array(ips.length).fill('checking'));
 });
 
 function currentToast() {
@@ -155,6 +191,9 @@ test('重新检测在同一条提示中显示进度和成功结果，检测失�
   assert.match(loading.title, /正在检测.*抢课 IP/);
   const winner = calls.at(-1);
   winner.resolve({ ok: true, url: winner.url });
+  await new Promise(setImmediate);
+  assert.equal(currentToast().type, 'loading');
+  for (const call of calls.slice(0, -1)) call.reject(new TypeError('网络错误'));
   await pending;
   const success = currentToast();
   assert.equal(success.id, loading.id);
@@ -174,11 +213,12 @@ test('重新检测在同一条提示中显示进度和成功结果，检测失�
   assert.ok(warning.duration > 0);
 });
 
-test('重新检测时手动切换会取代进度提示，组件卸载后清理提示', async (t) => {
+test('重新检测期间手动选择的提示会保留，组件卸载后清理提示', async (t) => {
   const { picker, calls, scope } = setup(t);
   const pending = picker.detect({ notify: true });
   picker.selectIp(ips[1]);
   calls[0].resolve({ ok: true, url: calls[0].url });
+  t.mock.timers.tick(3000);
   await pending;
   const notice = currentToast();
   assert.ok(notice.title.includes(ips[1]));

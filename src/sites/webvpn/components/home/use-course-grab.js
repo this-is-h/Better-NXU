@@ -23,50 +23,57 @@ async function checkIp(ip, signal) {
   );
   response.body?.cancel().catch(() => {});
   const target = parseWebVpnContext(response.url);
-  if (!response.ok || !isWebVpnRealHost(target, ip) || target.port !== '8080') {
-    throw new Error('教务备用入口不可用');
-  }
-  return ip;
+  return response.ok && isWebVpnRealHost(target, ip) && target.port === '8080';
 }
 
 export function useCourseGrab() {
   const selectedIp = shallowRef(DEFAULT_JWGL_BACKUP_IP);
   const status = shallowRef('checking');
+  const ipStatuses = shallowRef({});
+  const activeCheck = shallowRef(null);
+  const checking = computed(() => activeCheck.value !== null);
   const cards = computed(() => [
     ...JWGL_BACKUP_PORTS.map((port) => ({
       href: jwglBackupUrl(selectedIp.value, port),
-      content: '仅校园网可用',
+      content: `校园网直连 · ${port}`,
     })),
     ...JWGL_BACKUP_PORTS.map((port) => ({
       href: jwglBackupVpnUrl(selectedIp.value, port),
-      content: '校外可用',
+      content: `WebVPN · ${port}`,
     })),
   ]);
 
-  let activeCheck;
   onScopeDispose(() => {
-    activeCheck?.abort();
+    activeCheck.value?.abort();
     removeToastHandle(courseIpToast.id);
   });
 
   async function detect({ notify = false } = {}) {
-    if (activeCheck) return;
+    if (activeCheck.value) return;
     const controller = new AbortController();
-    activeCheck = controller;
+    const { signal } = controller;
+    activeCheck.value = controller;
     status.value = 'checking';
+    ipStatuses.value = Object.fromEntries(JWGL_BACKUP_IPS.map((ip) => [ip, 'checking']));
     const progress = notify ? toast('loading', '正在检测抢课 IP…', 0, courseIpToast) : null;
     try {
-      const ip = await Promise.any(JWGL_BACKUP_IPS.map((host) => checkIp(host, controller.signal)));
-      if (controller.signal.aborted) return;
-      selectedIp.value = ip;
-      status.value = 'available';
-    } catch {
-      if (controller.signal.aborted) return;
-      status.value = 'failed';
+      await Promise.all(
+        JWGL_BACKUP_IPS.map(async (ip) => {
+          const available = await checkIp(ip, signal).catch(() => false);
+          if (signal.aborted) return;
+          ipStatuses.value = { ...ipStatuses.value, [ip]: available ? 'available' : 'unavailable' };
+          if (available && status.value === 'checking') {
+            selectedIp.value = ip;
+            status.value = 'available';
+          }
+        })
+      );
     } finally {
-      controller.abort();
-      activeCheck = null;
+      activeCheck.value = null;
     }
+    if (signal.aborted || status.value === 'manual') return;
+    if (status.value === 'checking') status.value = 'failed';
+
     if (progress) {
       const available = status.value === 'available';
       updateToastHandle(progress, {
@@ -81,11 +88,14 @@ export function useCourseGrab() {
 
   function selectIp(ip) {
     if (!JWGL_BACKUP_IPS.includes(ip)) return;
-    activeCheck?.abort();
     selectedIp.value = ip;
     status.value = 'manual';
-    toast('success', `已选择抢课 IP ${ip}`, 3, courseIpToast);
+    if (ipStatuses.value[ip] === 'unavailable') {
+      toast('warning', `已选择抢课 IP ${ip}，连通性检测未通过`, 5, courseIpToast);
+    } else {
+      toast('success', `已选择抢课 IP ${ip}`, 3, courseIpToast);
+    }
   }
 
-  return { selectedIp, status, cards, detect, selectIp };
+  return { selectedIp, status, checking, ipStatuses, cards, detect, selectIp };
 }
