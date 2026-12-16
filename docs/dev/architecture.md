@@ -92,7 +92,7 @@ utils -----------------> 浏览器基础 API（不依赖上层）
 | `wanfang/reader`              | 直连、zylib 或 WebVPN 下 `f.wanfangdata.com.cn/online/pc/periodical_html`                                     | 选中文字自动复制                     |
 | `webvpn/tools`                | WebVPN 的 `/h/tools`，或 `/wengine-vpn/failed` 且页面含工具地址标记                                           | 接管为小工具页                       |
 | `webvpn/failed`               | 同一失败路径但不是工具标记                                                                                    | 按配置尝试关闭标签页                 |
-| `sysaq/login`                 | 直连或代理 `/lab-platform/`                                                                                   | 跳转登录页                           |
+| `sysaq/login`                 | 直连或代理 `/`、`/lab-platform`、`/lab-platform/`                                                             | 识别入口并跳转登录页                 |
 | `sysaq/auth`                  | 直连或代理 `/lab-platform/login`                                                                              | 点击统一身份认证                     |
 | `portal/hall`                 | 直连 `portal.nxu.edu.cn` 或 WebVPN 真实主机为该域名                                                           | 门户 SPA 卡片注入                    |
 | `pingjiao/notify`             | 两个评教任务路径                                                                                              | 提示尚未实现，不自动评教             |

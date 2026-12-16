@@ -1,3 +1,6 @@
+import { resolveSysaqPage } from '../../../utils/route-guards.js';
+import { parseWebVpnContext } from '../../../utils/webvpn-url.js';
+
 const LOGIN_TIMEOUT_MS = 15000;
 
 function controlText(element) {
@@ -15,12 +18,10 @@ function findControl(selector, label) {
   }
 }
 
-export async function waitForLoginControl(selector, label) {
-  const pathname = window.location.pathname;
-  const initial = findControl(selector, label);
-  if (initial) return { control: initial, pathname };
-
+export function waitForLoginControl(page) {
+  const [selector, label] = page === 'login' ? ['button', '点击登录'] : ['a', '统一身份认证登录'];
   return new Promise((resolve) => {
+    let pathname;
     const listeners = new AbortController();
     const observer = new MutationObserver(() => check());
     const timer = setTimeout(() => check(true), LOGIN_TIMEOUT_MS);
@@ -37,7 +38,13 @@ export async function waitForLoginControl(selector, label) {
     }
 
     function check(timedOut = false) {
-      if (window.location.pathname !== pathname) return cancel();
+      if (window.location.pathname !== pathname) {
+        if (pathname && page === 'auth') return cancel();
+        pathname = window.location.pathname;
+        const current = resolveSysaqPage(parseWebVpnContext(window.location.href));
+        if (page === 'login' && current === 'auth') return finish({ redirectedToAuth: true });
+        if (current !== page) return cancel();
+      }
       const control = findControl(selector, label);
       if (control) finish({ control });
       else if (timedOut) finish({ timedOut: true });
@@ -51,6 +58,7 @@ export async function waitForLoginControl(selector, label) {
 
     const options = { capture: true, signal: listeners.signal };
     window.addEventListener('pagehide', cancel, options);
+    window.navigation?.addEventListener('currententrychange', () => check(), options);
     document.addEventListener('click', onManualLogin, options);
     document.addEventListener('input', onManualLogin, options);
     observer.observe(document.documentElement, {
@@ -59,5 +67,6 @@ export async function waitForLoginControl(selector, label) {
       characterData: true,
       attributeFilter: ['hidden', 'disabled', 'aria-disabled'],
     });
+    check();
   });
 }

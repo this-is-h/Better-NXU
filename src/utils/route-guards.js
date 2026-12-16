@@ -7,6 +7,14 @@ export function isJwglSite(ctx) {
   return Boolean(vpn?.viaVpn && (vpn.realHost === 'jwgl.nxu.edu.cn' || isJwglBackup(vpn.realHost, vpn.port)));
 }
 
+export function resolveSysaqPage(context) {
+  if (context?.realHost !== 'sysaq.nxu.edu.cn') return null;
+  const path = context.realPath;
+  if (path === '/' || path === '/lab-platform' || path === '/lab-platform/') return 'login';
+  if (/^\/lab-platform\/login(?:\/|$)/.test(path)) return 'auth';
+  return null;
+}
+
 /** Only the direct, canonical attachment endpoint may submit a CAPTCHA. */
 export function isTuanweiDownloadRoute(ctx) {
   try {

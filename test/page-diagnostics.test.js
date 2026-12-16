@@ -27,11 +27,12 @@ function laboratoryPage(t, name, webvpn = true) {
   const entry = name === 'login';
   const direct = 'https://sysaq.nxu.edu.cn/lab-platform/' + (entry ? '' : 'login') + '?from=portal#top';
   const href = webvpn ? buildWebVpnUrl(direct) : direct;
-  const view = Object.assign(new EventTarget(), { location: new URL(href) });
+  const view = Object.assign(new EventTarget(), { location: new URL(href), navigation: new EventTarget() });
   const controls = [{ textContent: '帮助' }];
+  const links = [];
   const doc = Object.assign(new EventTarget(), {
     documentElement: {},
-    querySelectorAll: (selector) => (selector === (entry ? 'button' : 'a') ? controls : []),
+    querySelectorAll: (selector) => (selector === 'a' && entry ? links : controls),
   });
   Object.assign(globalThis, { window: view, document: doc });
   t.after(() => Object.assign(globalThis, original));
@@ -51,19 +52,27 @@ function laboratoryPage(t, name, webvpn = true) {
   };
   const clicks = [];
   const toast = t.mock.fn();
-  const page = loadPage(`sites/sysaq/pages/${name}.page.js`, {
+  const dependencies = {
     waitForLoginControl,
     installNotification: () => {},
     toast,
     simulateClick: (element) => clicks.push(element),
-  });
+  };
+  const auth = loadPage('sites/sysaq/pages/auth.page.js', dependencies);
+  const page = entry
+    ? loadPage('sites/sysaq/pages/login.page.js', {
+        ...dependencies,
+        registerAuth: auth.register,
+      })
+    : auth;
   t.after(() => {
     assert.ok(!observer);
     assert.equal(getEventListeners(view, 'pagehide').length, 0);
+    assert.equal(getEventListeners(view.navigation, 'currententrychange').length, 0);
     assert.equal(getEventListeners(doc, 'input').length, 0);
     assert.equal(getEventListeners(doc, 'click').length, 0);
   });
-  return { ...page, href, controls, clicks, toast, changed: () => observer?.callback() };
+  return { ...page, href, controls, links, clicks, toast, changed: () => observer?.callback() };
 }
 
 for (const name of ['login', 'auth']) {
@@ -117,6 +126,58 @@ for (const name of ['login', 'auth']) {
     assert.equal(window.location.href, page.href);
   });
 }
+
+for (const webvpn of [false, true]) {
+  const source = webvpn ? 'WebVPN' : '直连';
+  test('实验室平台' + source + '首页直接显示登录按钮时进入平台认证页', async (t) => {
+    const page = laboratoryPage(t, 'login', webvpn);
+    window.location.href = page.href.replace('/lab-platform/', '/');
+    page.controls.push({ textContent: '点击登录', closest: () => null });
+    await page.register();
+    assert.equal(window.location.href, page.href.replace('/?from', '/login?from'));
+    assert.equal(page.toast.mock.callCount(), 1);
+  });
+
+  test('实验室平台' + source + '首页切换到入口页后继续等待登录按钮', async (t) => {
+    const page = laboratoryPage(t, 'login', webvpn);
+    window.location.href = page.href.replace('/lab-platform/', '/');
+    const task = page.register();
+    window.location.href = page.href;
+    page.changed();
+    page.controls.push({ textContent: '点击登录', closest: () => null });
+    page.changed();
+    await task;
+    assert.equal(window.location.href, page.href.replace('/?from', '/login?from'));
+  });
+}
+
+test('实验室平台首页在同一文档进入认证页时只点击一次统一认证链接', async (t) => {
+  const page = laboratoryPage(t, 'login');
+  window.location.href = page.href.replace('/lab-platform/', '/');
+  const task = page.register();
+  window.location.href = page.href.replace('/?from', '/login?from');
+  window.navigation.dispatchEvent(new Event('currententrychange'));
+  await new Promise(setImmediate);
+  const link = { textContent: '统一身份认证登录', closest: () => null };
+  page.links.push(link);
+  page.changed();
+  await task;
+  assert.deepEqual(page.clicks, [link]);
+  assert.equal(page.toast.mock.callCount(), 1);
+});
+
+test('实验室平台首页切换到其他代理站点时停止等待', async (t) => {
+  const page = laboratoryPage(t, 'login');
+  window.location.href = page.href.replace('/lab-platform/', '/');
+  const task = page.register();
+  const destination = buildWebVpnUrl('https://portal.nxu.edu.cn/lab-platform/');
+  window.location.href = destination;
+  page.controls.push({ textContent: '点击登录', closest: () => null });
+  page.changed();
+  await task;
+  assert.equal(window.location.href, destination);
+  assert.equal(page.toast.mock.callCount(), 0);
+});
 
 test('实验室平台登录按钮出现后立即切换路径时保留新地址', async (t) => {
   const page = laboratoryPage(t, 'login');

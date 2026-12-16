@@ -9,6 +9,7 @@ import {
   isWanfangReaderRoute,
   isWebVpnToolsRoute,
   isWebVpnFailedRoute,
+  resolveSysaqPage,
 } from '../src/utils/route-guards.js';
 import { buildWebVpnUrl, parseWebVpnContext } from '../src/utils/webvpn-url.js';
 
@@ -23,6 +24,30 @@ function contextFor(url) {
     vpnContext,
   };
 }
+
+test('实验室平台识别直连和 WebVPN 下的首页、入口页及认证页', () => {
+  for (const [page, paths] of [
+    ['login', ['/', '/lab-platform', '/lab-platform/']],
+    ['auth', ['/lab-platform/login', '/lab-platform/login/']],
+    [null, ['/other', '/lab-platform/home', '/lab-platform/login-other', '/other/lab-platform/login']],
+  ]) {
+    for (const path of paths) {
+      const url = 'https://sysaq.nxu.edu.cn' + path + '?from=portal#top';
+      for (const address of [url, buildWebVpnUrl(url)]) {
+        assert.equal(resolveSysaqPage(parseWebVpnContext(address)), page);
+      }
+    }
+  }
+  for (const url of [
+    'https://webvpn.nxu.edu.cn/',
+    'https://sysaq.nxu.edu.cn.example/lab-platform/',
+    'https://webvpn.nxu.edu.cn/https/' + 'a'.repeat(64) + '/lab-platform/',
+    buildWebVpnUrl('https://portal.nxu.edu.cn/'),
+    buildWebVpnUrl('https://ids.nxu.edu.cn/lab-platform/login'),
+  ]) {
+    assert.equal(resolveSysaqPage(parseWebVpnContext(url)), null);
+  }
+});
 
 test('IDS guards accept direct IDS and strict WebVPN IDS routes', () => {
   assert.equal(isTrustedIdsContext(contextFor('https://ids.nxu.edu.cn/authserver/login')), true);
