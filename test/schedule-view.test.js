@@ -6,7 +6,7 @@ import {
   buildPersonalCourseGridStyle,
   buildMultiScheduleAvailability,
 } from '../src/sites/webvpn/components/tools/schedule-view.js';
-import { normalize, summarizePeopleAvailability } from '../src/schedule/index.js';
+import { normalize, parseIcs, summarizePeopleAvailability } from '../src/schedule/index.js';
 
 function schedule(arrangements) {
   const courses = new Map();
@@ -26,6 +26,87 @@ function schedule(arrangements) {
 
 const weeks = (start, end) => Array.from({ length: end - start + 1 }, (_, i) => start + i);
 const layout = (data, week = 0) => buildPersonalCourseLayout(buildPersonalCourseEntries(data, week));
+
+test('分段日历和整段日历在总体、单周及 JSON 导入后显示相同的四节课', () => {
+  const event = (start, end, periods) => [
+    'BEGIN:VEVENT',
+    'DTSTART:20260223T' + start.replace(':', '') + '00',
+    'DTEND:20260223T' + end.replace(':', '') + '00',
+    'DESCRIPTION:' + [start, end, periods, '实验课', '一班', '教师甲', '校区甲', '教室甲'].join('/'),
+    'END:VEVENT',
+  ];
+  const calendar = (...events) =>
+    parseIcs(['BEGIN:VCALENDAR', ...events.flat(), 'END:VCALENDAR'].join('\r\n'));
+  const whole = calendar(event('14:00', '17:30', '5-8'));
+  const split = calendar(event('15:55', '17:30', '7-8'), event('14:00', '15:35', '5-6'));
+  const snapshot = JSON.stringify(split);
+  for (const data of [split, normalize(JSON.parse(snapshot))]) {
+    for (const week of [0, 1]) {
+      assert.deepEqual(layout(data, week), layout(whole, week));
+    }
+    assert.deepEqual(Object.keys(data.busySlots), ['1-1-5', '1-1-6', '1-1-7', '1-1-8']);
+  }
+  assert.equal(JSON.stringify(split), snapshot);
+});
+
+test('同一门课按当周实际节次合并，保留不同周次的教师和相邻的短课', () => {
+  const data = schedule([
+    { id: '实验课', periods: [5, 6], weeks: weeks(1, 8) },
+    { id: '实验课', periods: [7, 8], weeks: weeks(5, 8) },
+    { id: '实验课', periods: [5, 6, 7, 8], weeks: weeks(9, 12), teacher: '教师乙' },
+    { id: '短课', periods: [7, 8], weeks: weeks(1, 4) },
+  ]);
+  data.lessons.reverse();
+  const [group] = layout(data);
+  assert.equal(group.columnCount, 2);
+  assert.equal(group.entries.length, 3);
+  const [long, early, late] = group.entries;
+  assert.equal(long.periodText, '5-8');
+  assert.equal(long.gridStyle.gridRow, '1 / span 4');
+  assert.deepEqual(
+    long.variants.map((v) => [v.teacherText, v.weeksText]),
+    [
+      ['教师甲', '5-8周'],
+      ['教师乙', '9-12周'],
+    ]
+  );
+  assert.equal(early.variants[0].weeksText, '1-4周');
+  assert.equal(late.column, early.column);
+  assert.notEqual(long.column, early.column);
+  assert.deepEqual(
+    layout(data, 1).flatMap((g) => g.entries.map((e) => e.periodText)),
+    ['5-6', '7-8']
+  );
+  assert.deepEqual(
+    layout(data, 5).flatMap((g) => g.entries.map((e) => e.periodText)),
+    ['5-8']
+  );
+});
+
+test('换教师、换教室、跨周、跨天、空节及午晚休前后的独立安排分别显示', () => {
+  for (const change of [
+    { teacher: '教师乙' },
+    { room: '教室乙' },
+    { weekday: 3 },
+    { weeks: [2] },
+    { periods: [8] },
+    { periods: [3, 4] },
+  ]) {
+    const data = schedule([
+      { id: '同课', periods: [5, 6] },
+      { id: '同课', periods: [7, 8], ...change },
+    ]);
+    assert.equal(layout(data).length, 2);
+  }
+  const data = schedule([
+    { id: '同课', periods: [3, 4, 5, 6, 7, 8] },
+    { id: '同课', periods: [9, 10] },
+  ]);
+  assert.deepEqual(
+    layout(data).map((group) => group.entries[0].periodText),
+    ['3-8', '9-10']
+  );
+});
 
 test('overview preserves a long lesson beside two shorter lessons in other weeks', () => {
   const data = schedule([

@@ -200,6 +200,8 @@ UI 应优先按 `error.code` 分流，`message` 用于用户提示和诊断，�
 - `excel-build.js`：`buildJwglExcelTables(schedule)`，生成课表和课程明细二维数组，不直接调用 XLSX。
 - `schema.js`：`schemaVersion`、`timezone`、`timezoneOffset`、`periodTimes`。
 
+解析日历时，`parsePeriodText()` 支持中文节次、范围和离散节次。节次缺失或无效时，`eventToLesson()` 根据起止时间推算节次。`splitGroupsAndTeachers()` 将体育课中可识别的运动项目归入分组，其后的教师姓名按原顺序保留。
+
 内核规则：`normalize()` 会深拷贝并校验 Schema、ID、周次、星期和节次；外部数据进入 UI 前必须先归一。不要在组件内另写一套课表结构。
 
 ## 7. `src/crypto`
@@ -252,7 +254,7 @@ UI 应优先按 `error.code` 分流，`message` 用于用户提示和诊断，�
 - `components/tools/use-teacher-search.js`：管理教师查询的滚动批次、单次预取、加载状态、失败续传与旧请求/等待取消，每批最多请求 3 页，批内间隔 200ms，批间延时 1 秒。
 - `components/tools/ics-id.js`：导出 `getIcsId(options)`、`getStudentOwner(studentId, options)`，用于获取课表分享 ID 和验证当前登录学生身份；`options.signal` 支持取消，`timeoutMs` 默认 15 秒。
 - `components/tools/schedule-file.js`：导出 `parseScheduleFileContent(text, options)`，处理明文/加密课表导入和密钥协商。
-- `components/tools/schedule-view.js`：导出 `personalDays`、`personalPeriodRows`、`getTotalWeeks`、`courseColor`、`splitConsecutivePeriods`、`buildPersonalCourseEntries`、`buildPersonalCourseLayout`、`isOnlineLesson`、`getLessonAvailability`、`formatAvailabilityWeeks`、`buildPersonalFreeGrid`。
+- `components/tools/schedule-view.js` 中的 `buildPersonalCourseEntries` 先按课程、周次、星期、日期、教师和地点合并连续节次，再汇总各周安排。第 5、9 节分别是下午和晚上的起点，只有原始记录跨越休息时段时才连续显示。`buildPersonalCourseLayout` 为时间重叠的卡片分配列，课时统计和空闲分析使用原始课次。
 - `pages/failed.page.js`：按配置关闭失败页。
 
 文献阅读页已归属 `sites/cnki/pages/reader.page.js` 与 `sites/wanfang/pages/reader.page.js`，直连和代理共用入口。
