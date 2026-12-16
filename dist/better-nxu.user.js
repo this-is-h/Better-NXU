@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Better NXU
 // @namespace    https://thisish.com/
-// @version      2.2.1
+// @version      2.2.2
 // @author       H
 // @description  这是一个提高各种 NXU 网站体验的用户脚本（Userscript）
 // @match        *://webvpn.nxu.edu.cn/*
@@ -173,7 +173,7 @@ TuanWei:
 			else (document.head || document.documentElement).appendChild(document.createElement("style")).append(c);
 		})(t);
 	};
-	_css(" .better-nxu-auth-fill[data-v-acbd53d7]{z-index:99999;color:#fff;cursor:pointer;background:#3a8bff;border:1px solid #2878d7;border-radius:4px;padding:9px 12px;font-size:14px;position:fixed;bottom:20px;right:16px;box-shadow:0 3px 10px #0000002e}.van-dialog.h-course-export-dialog{top:128px;transform:none}.wrdvpn-navbar__user__menu[data-v-d0855931]{display:none}.wrdvpn-navbar__user:hover .wrdvpn-navbar__user__menu[data-v-d0855931]{display:block}.course-menu[data-v-e5a06dd8]{white-space:nowrap;margin-left:14px;font-size:14px;font-weight:400;display:inline-block;position:relative}.course-trigger[data-v-e5a06dd8]{cursor:pointer;align-items:center;gap:8px;list-style:none;display:inline-flex}.course-trigger[data-v-e5a06dd8]:after{content:\"\";border:1.5px solid;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:translateY(-2px)rotate(45deg)}.course-menu[open] .course-trigger[data-v-e5a06dd8]:after{transform:translateY(2px)rotate(225deg)}.course-options[data-v-e5a06dd8]{z-index:2000;background:#fff;border-radius:8px;padding:5px;position:absolute;top:100%;right:0;box-shadow:0 4px 20px #182e4e2e}.course-menu:not(.wrdvpn-navbar__user) .course-options[data-v-e5a06dd8]{left:0;right:auto}.course-option[data-v-e5a06dd8]{color:#314258;width:164px;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;background:0 0;border:0;border-radius:5px;justify-content:space-between;align-items:center;padding:9px 12px;line-height:20px;display:flex}.course-option[aria-pressed=true][data-v-e5a06dd8],.course-option[data-v-e5a06dd8]:hover:enabled{color:#1563bd;background:#edf5ff}.retry[data-v-e5a06dd8]{color:#1563bd;justify-content:center}.retry[data-v-e5a06dd8]:disabled{color:#637488;cursor:default}.course-status[data-v-39da441b]{color:#526478;font-variant-numeric:tabular-nums;margin-left:12px;font-size:13px;font-weight:400;display:inline-block}.course-status[data-status=failed][data-v-39da441b]{color:#a34e0b}@media (width<=480px){.course-status[data-v-39da441b]{margin:4px 0 0;line-height:1.5;display:block}}\n/*$vite$:1*/ ");
+	_css(" .better-nxu-auth-fill[data-v-acbd53d7]{z-index:99999;color:#fff;cursor:pointer;background:#3a8bff;border:1px solid #2878d7;border-radius:4px;padding:9px 12px;font-size:14px;position:fixed;bottom:20px;right:16px;box-shadow:0 3px 10px #0000002e}.van-dialog.h-course-export-dialog{top:128px;transform:none}.wrdvpn-navbar__user__menu[data-v-1db779a1]{display:none}.wrdvpn-navbar__user:hover .wrdvpn-navbar__user__menu[data-v-1db779a1],.wrdvpn-navbar__user:focus-within .wrdvpn-navbar__user__menu[data-v-1db779a1]{display:block}.course-menu[data-v-11cb7877]{white-space:nowrap;margin-left:14px;font-size:14px;font-weight:400;display:inline-block;position:relative}.course-trigger[data-v-11cb7877]{cursor:pointer;align-items:center;gap:8px;list-style:none;display:inline-flex}.course-trigger[data-v-11cb7877]:after{content:\"\";border:1.5px solid;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:translateY(-2px)rotate(45deg)}.course-menu[open] .course-trigger[data-v-11cb7877]:after{transform:translateY(2px)rotate(225deg)}.course-options[data-v-11cb7877]{z-index:2000;background:#fff;border-radius:8px;width:max-content;min-width:220px;padding:5px;position:absolute;top:60px;right:0;box-shadow:0 0 10px #57575780}.course-menu:not(.wrdvpn-navbar__user) .course-options[data-v-11cb7877]{left:0;right:auto}.course-detection-label[data-v-11cb7877]{color:#526478;text-align:right;padding:4px 12px;font-size:12px;line-height:18px}.course-option[data-v-11cb7877]{box-sizing:border-box;color:#314258;width:100%;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;background:0 0;border:0;border-radius:5px;justify-content:space-between;align-items:center;gap:12px;padding:9px 12px;line-height:20px;display:flex}.course-option[aria-pressed=true][data-v-11cb7877],.course-option[data-v-11cb7877]:hover:not([aria-disabled=true]){color:#1563bd;background:#edf5ff}.course-option[data-v-11cb7877]:focus-visible{outline-offset:-2px;outline:2px solid #1563bd}.course-ip-status[data-v-11cb7877]{color:#526478;font-size:12px}.course-ip-status[data-status=available][data-v-11cb7877]{color:#166534}.course-ip-status[data-status=unavailable][data-v-11cb7877]{color:#a32828}.retry[data-v-11cb7877]{color:#1563bd;justify-content:center}.retry[aria-disabled=true][data-v-11cb7877]{color:#637488;cursor:default}@media (width<=480px){.block-group__title:has(>.course-menu){position:relative}.course-menu[data-v-11cb7877]:not(.wrdvpn-navbar__user){position:static}}.course-status[data-v-42774c74]{color:#526478;font-variant-numeric:tabular-nums;margin-left:12px;font-size:13px;font-weight:400;display:inline-block}.course-status[data-status=failed][data-v-42774c74]{color:#a34e0b}@media (width<=480px){.course-status[data-v-42774c74]{margin:4px 0 0;line-height:1.5;display:block}}\n/*$vite$:1*/ ");
 	function MyConsole(scope) {
 		return function log(message, detail = "", level = "log") {
 			if (level === "debug" && globalThis.__BETTER_NXU_DEBUG__ !== true) return;
@@ -8889,8 +8889,8 @@ self.onmessage = async (e) => {
 	var _hoisted_2$8 = { class: "settings-function-copy" };
 	var _hoisted_3$8 = { class: "settings-function-description" };
 	var _hoisted_4$6 = { class: "settings-function-actions" };
-	var _hoisted_5$5 = { class: "settings-groups" };
-	var _hoisted_6$1 = { class: "group" };
+	var _hoisted_5$6 = { class: "settings-groups" };
+	var _hoisted_6$2 = { class: "group" };
 	var _hoisted_7$1 = { class: "group-content" };
 	var _hoisted_8$1 = { class: "group" };
 	var _hoisted_9$1 = { class: "group-content" };
@@ -9099,8 +9099,8 @@ self.onmessage = async (e) => {
 						default: (0, vue.withCtx)(() => [..._cache[22] || (_cache[22] = [(0, vue.createTextVNode)("完全重置", -1)])]),
 						_: 1
 					})
-				])]), (0, vue.createElementVNode)("div", _hoisted_5$5, [
-					(0, vue.createElementVNode)("div", _hoisted_6$1, [(0, vue.createVNode)((0, vue.unref)(NavBar), { title: "脚本设置" }), (0, vue.createElementVNode)("div", _hoisted_7$1, [_cache[23] || (_cache[23] = (0, vue.createElementVNode)("h2", null, "通知设置", -1)), (0, vue.createVNode)((0, vue.unref)(CellGroup), { inset: "" }, {
+				])]), (0, vue.createElementVNode)("div", _hoisted_5$6, [
+					(0, vue.createElementVNode)("div", _hoisted_6$2, [(0, vue.createVNode)((0, vue.unref)(NavBar), { title: "脚本设置" }), (0, vue.createElementVNode)("div", _hoisted_7$1, [_cache[23] || (_cache[23] = (0, vue.createElementVNode)("h2", null, "通知设置", -1)), (0, vue.createVNode)((0, vue.unref)(CellGroup), { inset: "" }, {
 						default: (0, vue.withCtx)(() => [(0, vue.createVNode)((0, vue.unref)(Cell), {
 							center: "",
 							title: "通知音效",
@@ -9635,7 +9635,7 @@ self.onmessage = async (e) => {
 	var _hoisted_2$7 = { class: "group" };
 	var _hoisted_3$7 = { class: "group" };
 	var _hoisted_4$5 = { class: "group-content" };
-	var _hoisted_5$4 = {
+	var _hoisted_5$5 = {
 		style: { "margin-right": "10px" },
 		class: "logo",
 		viewBox: "0 0 128 128",
@@ -9780,7 +9780,7 @@ self.onmessage = async (e) => {
 									center: "",
 									"is-link": ""
 								}, {
-									icon: (0, vue.withCtx)(() => [((0, vue.openBlock)(), (0, vue.createElementBlock)("svg", _hoisted_5$4, [..._cache[9] || (_cache[9] = [(0, vue.createElementVNode)("path", {
+									icon: (0, vue.withCtx)(() => [((0, vue.openBlock)(), (0, vue.createElementBlock)("svg", _hoisted_5$5, [..._cache[9] || (_cache[9] = [(0, vue.createElementVNode)("path", {
 										fill: "#42b883",
 										d: "M78.8,10L64,35.4L49.2,10H0l64,110l64-110C128,10,78.8,10,78.8,10z",
 										"data-v-35dc6318": ""
@@ -12432,7 +12432,8 @@ self.onmessage = async (e) => {
 	};
 	var _hoisted_1$5 = {
 		id: "betternxu-settings",
-		class: "wrdvpn-navbar__user"
+		class: "wrdvpn-navbar__user",
+		tabindex: "0"
 	};
 	var _hoisted_2$5 = { class: "wrdvpn-navbar__user__menu" };
 	var _hoisted_3$5 = { class: "wrdvpn-navbar__user__menuitem" };
@@ -12460,18 +12461,20 @@ self.onmessage = async (e) => {
 					(0, vue.createElementVNode)("ul", _hoisted_2$5, [(0, vue.createElementVNode)("li", _hoisted_3$5, [(0, vue.createElementVNode)("a", {
 						href: "javascript:void(0)",
 						onClick: _cache[0] || (_cache[0] = (...args) => (0, vue.unref)(betterNXUVersionClick) && (0, vue.unref)(betterNXUVersionClick)(...args))
-					}, "V " + (0, vue.toDisplayString)(__props.scriptVersion), 1)]), _cache[1] || (_cache[1] = (0, vue.createStaticVNode)("<li class=\"wrdvpn-navbar__user__menuitem\" data-v-d0855931><a href=\"https://sslvpn.nxu.edu.cn/h/settings\" target=\"_blank\" rel=\"noopener noreferrer\" data-v-d0855931>设置</a></li><li class=\"wrdvpn-navbar__user__menuitem\" data-v-d0855931><a href=\"https://sslvpn.nxu.edu.cn/h/about\" target=\"_blank\" rel=\"noopener noreferrer\" data-v-d0855931>关于我们</a></li><li class=\"wrdvpn-navbar__user__menuitem\" data-v-d0855931><a href=\"https://github.com/this-is-h/Better-NXU\" target=\"_blank\" rel=\"noopener noreferrer\" data-v-d0855931>Github</a></li>", 3))])
+					}, "V " + (0, vue.toDisplayString)(__props.scriptVersion), 1)]), _cache[1] || (_cache[1] = (0, vue.createStaticVNode)("<li class=\"wrdvpn-navbar__user__menuitem\" data-v-1db779a1><a href=\"https://sslvpn.nxu.edu.cn/h/settings\" target=\"_blank\" rel=\"noopener noreferrer\" data-v-1db779a1>设置</a></li><li class=\"wrdvpn-navbar__user__menuitem\" data-v-1db779a1><a href=\"https://sslvpn.nxu.edu.cn/h/about\" target=\"_blank\" rel=\"noopener noreferrer\" data-v-1db779a1>关于我们</a></li><li class=\"wrdvpn-navbar__user__menuitem\" data-v-1db779a1><a href=\"https://github.com/this-is-h/Better-NXU\" target=\"_blank\" rel=\"noopener noreferrer\" data-v-1db779a1>Github</a></li>", 3))])
 				]);
 			};
 		}
-	}, [["__scopeId", "data-v-d0855931"]]);
+	}, [["__scopeId", "data-v-1db779a1"]]);
 	var _hoisted_1$4 = ["title"];
-	var _hoisted_2$4 = ["aria-pressed", "onClick"];
-	var _hoisted_3$4 = {
+	var _hoisted_2$4 = { class: "course-options" };
+	var _hoisted_3$4 = ["aria-pressed", "onClick"];
+	var _hoisted_4$4 = {
 		key: 0,
 		"aria-hidden": "true"
 	};
-	var _hoisted_4$4 = ["disabled"];
+	var _hoisted_5$4 = ["data-status"];
+	var _hoisted_6$1 = ["aria-disabled"];
 	var CourseGrabMenu_default = _plugin_vue_export_helper_default({
 		__name: "CourseGrabMenu",
 		props: {
@@ -12479,10 +12482,20 @@ self.onmessage = async (e) => {
 				type: String,
 				required: true
 			},
+			ipStatuses: {
+				type: Object,
+				required: true
+			},
 			checking: Boolean
 		},
 		emits: ["select", "detect"],
-		setup(__props) {
+		setup(__props, { emit: __emit }) {
+			const emit = __emit;
+			const statusLabels = {
+				checking: "检测中…",
+				available: "可用",
+				unavailable: "不可用"
+			};
 			const menu = (0, vue.useTemplateRef)("menu");
 			const trigger = (0, vue.useTemplateRef)("trigger");
 			function closeMenu() {
@@ -12491,6 +12504,13 @@ self.onmessage = async (e) => {
 			}
 			function closeOutside(event) {
 				if (menu.value.open && !menu.value.contains(event.target)) menu.value.open = false;
+			}
+			function selectIp(ip) {
+				emit("select", ip);
+				closeMenu();
+			}
+			function detect() {
+				if (!__props.checking) emit("detect");
 			}
 			(0, vue.onMounted)(() => {
 				document.addEventListener("pointerdown", closeOutside);
@@ -12511,26 +12531,26 @@ self.onmessage = async (e) => {
 					ref: trigger,
 					class: "course-trigger",
 					title: `当前使用 ${__props.selectedIp}`
-				}, "抢课 IP", 8, _hoisted_1$4), (0, vue.createElementVNode)("div", {
-					class: "course-options",
-					onClick: closeMenu
-				}, [((0, vue.openBlock)(true), (0, vue.createElementBlock)(vue.Fragment, null, (0, vue.renderList)((0, vue.unref)(JWGL_BACKUP_IPS), (ip) => {
+				}, "抢课 IP", 8, _hoisted_1$4), (0, vue.createElementVNode)("div", _hoisted_2$4, [((0, vue.openBlock)(true), (0, vue.createElementBlock)(vue.Fragment, null, (0, vue.renderList)((0, vue.unref)(JWGL_BACKUP_IPS), (ip) => {
 					return (0, vue.openBlock)(), (0, vue.createElementBlock)("button", {
 						key: ip,
 						type: "button",
 						class: "course-option",
 						"aria-pressed": __props.selectedIp === ip,
-						onClick: ($event) => _ctx.$emit("select", ip)
-					}, [(0, vue.createTextVNode)((0, vue.toDisplayString)(ip) + " ", 1), __props.selectedIp === ip ? ((0, vue.openBlock)(), (0, vue.createElementBlock)("span", _hoisted_3$4, "✓")) : (0, vue.createCommentVNode)("", true)], 8, _hoisted_2$4);
+						onClick: ($event) => selectIp(ip)
+					}, [(0, vue.createElementVNode)("span", null, [(0, vue.createTextVNode)((0, vue.toDisplayString)(ip) + " ", 1), __props.selectedIp === ip ? ((0, vue.openBlock)(), (0, vue.createElementBlock)("span", _hoisted_4$4, "✓")) : (0, vue.createCommentVNode)("", true)]), (0, vue.createElementVNode)("span", {
+						class: "course-ip-status",
+						"data-status": __props.ipStatuses[ip]
+					}, (0, vue.toDisplayString)(statusLabels[__props.ipStatuses[ip]] ?? "未检测"), 9, _hoisted_5$4)], 8, _hoisted_3$4);
 				}), 128)), (0, vue.createElementVNode)("button", {
 					type: "button",
 					class: "course-option retry",
-					disabled: __props.checking,
-					onClick: _cache[0] || (_cache[0] = ($event) => _ctx.$emit("detect"))
-				}, (0, vue.toDisplayString)(__props.checking ? "正在检测…" : "重新检测"), 9, _hoisted_4$4)])], 544);
+					"aria-disabled": __props.checking,
+					onClick: detect
+				}, (0, vue.toDisplayString)(__props.checking ? "正在检测…" : "重新检测"), 9, _hoisted_6$1)])], 544);
 			};
 		}
-	}, [["__scopeId", "data-v-e5a06dd8"]]);
+	}, [["__scopeId", "data-v-11cb7877"]]);
 	async function fetchWithTimeout(fetchImpl, input, init = {}, options = {}) {
 		if (typeof fetchImpl !== "function") throw new TypeError("fetch 实现不可用");
 		const requestedTimeout = Number(options.timeoutMs);
@@ -12598,42 +12618,51 @@ self.onmessage = async (e) => {
 		});
 		response.body?.cancel().catch(() => {});
 		const target = parseWebVpnContext(response.url);
-		if (!response.ok || !isWebVpnRealHost(target, ip) || target.port !== "8080") throw new Error("教务备用入口不可用");
-		return ip;
+		return response.ok && isWebVpnRealHost(target, ip) && target.port === "8080";
 	}
 	function useCourseGrab() {
 		const selectedIp = (0, vue.shallowRef)(DEFAULT_JWGL_BACKUP_IP);
 		const status = (0, vue.shallowRef)("checking");
+		const ipStatuses = (0, vue.shallowRef)({});
+		const activeCheck = (0, vue.shallowRef)(null);
+		const checking = (0, vue.computed)(() => activeCheck.value !== null);
 		const cards = (0, vue.computed)(() => [...JWGL_BACKUP_PORTS.map((port) => ({
 			href: jwglBackupUrl(selectedIp.value, port),
-			content: "仅校园网可用"
+			content: `校园网直连 · ${port}`
 		})), ...JWGL_BACKUP_PORTS.map((port) => ({
 			href: jwglBackupVpnUrl(selectedIp.value, port),
-			content: "校外可用"
+			content: `WebVPN · ${port}`
 		}))]);
-		let activeCheck;
 		(0, vue.onScopeDispose)(() => {
-			activeCheck?.abort();
+			activeCheck.value?.abort();
 			removeToastHandle(courseIpToast.id);
 		});
 		async function detect({ notify = false } = {}) {
-			if (activeCheck) return;
+			if (activeCheck.value) return;
 			const controller = new AbortController();
-			activeCheck = controller;
+			const { signal } = controller;
+			activeCheck.value = controller;
 			status.value = "checking";
+			ipStatuses.value = Object.fromEntries(JWGL_BACKUP_IPS.map((ip) => [ip, "checking"]));
 			const progress = notify ? toast("loading", "正在检测抢课 IP…", 0, courseIpToast) : null;
 			try {
-				const ip = await Promise.any(JWGL_BACKUP_IPS.map((host) => checkIp(host, controller.signal)));
-				if (controller.signal.aborted) return;
-				selectedIp.value = ip;
-				status.value = "available";
-			} catch {
-				if (controller.signal.aborted) return;
-				status.value = "failed";
+				await Promise.all(JWGL_BACKUP_IPS.map(async (ip) => {
+					const available = await checkIp(ip, signal).catch(() => false);
+					if (signal.aborted) return;
+					ipStatuses.value = {
+						...ipStatuses.value,
+						[ip]: available ? "available" : "unavailable"
+					};
+					if (available && status.value === "checking") {
+						selectedIp.value = ip;
+						status.value = "available";
+					}
+				}));
 			} finally {
-				controller.abort();
-				activeCheck = null;
+				activeCheck.value = null;
 			}
+			if (signal.aborted || status.value === "manual") return;
+			if (status.value === "checking") status.value = "failed";
 			if (progress) {
 				const available = status.value === "available";
 				updateToastHandle(progress, {
@@ -12645,14 +12674,16 @@ self.onmessage = async (e) => {
 		}
 		function selectIp(ip) {
 			if (!JWGL_BACKUP_IPS.includes(ip)) return;
-			activeCheck?.abort();
 			selectedIp.value = ip;
 			status.value = "manual";
-			toast("success", `已选择抢课 IP ${ip}`, 3, courseIpToast);
+			if (ipStatuses.value[ip] === "unavailable") toast("warning", `已选择抢课 IP ${ip}，连通性检测未通过`, 5, courseIpToast);
+			else toast("success", `已选择抢课 IP ${ip}`, 3, courseIpToast);
 		}
 		return {
 			selectedIp,
 			status,
+			checking,
+			ipStatuses,
 			cards,
 			detect,
 			selectIp
@@ -12676,7 +12707,7 @@ self.onmessage = async (e) => {
 			}
 		},
 		setup(__props) {
-			const { selectedIp, status, cards, detect, selectIp } = useCourseGrab();
+			const { selectedIp, status, checking, ipStatuses, cards, detect, selectIp } = useCourseGrab();
 			const statusLabels = {
 				checking: "正在检测连通性，暂用",
 				available: "已自动选择",
@@ -12688,13 +12719,15 @@ self.onmessage = async (e) => {
 				return (0, vue.openBlock)(), (0, vue.createElementBlock)(vue.Fragment, null, [
 					((0, vue.openBlock)(), (0, vue.createBlock)(vue.Teleport, { to: __props.menuTarget || __props.heading }, [(0, vue.createVNode)(CourseGrabMenu_default, {
 						"selected-ip": (0, vue.unref)(selectedIp),
-						checking: (0, vue.unref)(status) === "checking",
+						checking: (0, vue.unref)(checking),
+						"ip-statuses": (0, vue.unref)(ipStatuses),
 						class: (0, vue.normalizeClass)({ "wrdvpn-navbar__user": __props.menuTarget }),
 						onSelect: (0, vue.unref)(selectIp),
 						onDetect: _cache[0] || (_cache[0] = ($event) => (0, vue.unref)(detect)({ notify: true }))
 					}, null, 8, [
 						"selected-ip",
 						"checking",
+						"ip-statuses",
 						"class",
 						"onSelect"
 					])], 8, ["to"])),
@@ -12725,7 +12758,7 @@ self.onmessage = async (e) => {
 				], 64);
 			};
 		}
-	}, [["__scopeId", "data-v-39da441b"]]);
+	}, [["__scopeId", "data-v-42774c74"]]);
 	var _hoisted_1$2 = ["href"];
 	var _hoisted_2$2 = ["innerHTML"];
 	var _hoisted_3$2 = { class: "block-group__item__content" };
